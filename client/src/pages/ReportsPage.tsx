@@ -7,6 +7,7 @@ import { type VehicleReportItem } from '../api/reports.js';
 import { getCurrentUser } from '../api/auth.js';
 import { HorizontalBar } from '../components/charts/HorizontalBar.js';
 import { StackedBar } from '../components/charts/StackedBar.js';
+import { exportFleetReportPdf } from '../lib/exportPdf.js';
 
 export default function ReportsPage() {
   const currentUser = getCurrentUser();
@@ -101,6 +102,10 @@ export default function ReportsPage() {
       link.click();
       document.body.removeChild(link);
     }
+  };
+
+  const handleExportPdf = () => {
+    exportFleetReportPdf(data as any, filters);
   };
 
   const baseColumns: ColumnDef<VehicleReportItem>[] = [
@@ -199,7 +204,8 @@ export default function ReportsPage() {
           <button onClick={handleExportCSV} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 shadow-sm transition print:hidden">
             Export CSV
           </button>
-          <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-bold rounded-xl hover:bg-slate-900 shadow-sm transition print:hidden">
+          <button onClick={handleExportPdf} className="flex items-center gap-2 px-4 py-2 bg-slate-800 dark:bg-slate-700 text-white text-sm font-bold rounded-xl hover:bg-slate-900 dark:hover:bg-slate-600 shadow-sm transition print:hidden">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
             Export PDF
           </button>
         </div>
@@ -227,7 +233,7 @@ export default function ReportsPage() {
 
       {(!isAnalyst || activeTab === 'performance') && (
         <>
-          <DataTable columns={columns} data={data} loading={isLoading} emptyMessage="No vehicles match the selected criteria." />
+          <DataTable columns={columns} data={data} loading={isLoading} emptyMessage="No vehicles match the selected criteria." searchable searchPlaceholder="Search by registration, name, type…" />
           {isAnalyst && (
             <div className="bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl p-5 text-sm text-slate-600 dark:text-slate-400 mt-6">
               <h5 className="font-bold text-slate-800 dark:text-slate-200 mb-2">ROI Formula</h5>

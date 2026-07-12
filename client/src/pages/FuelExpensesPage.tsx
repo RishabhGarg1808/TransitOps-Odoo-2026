@@ -6,6 +6,7 @@ import { apiFetch, getCurrentUser } from '../api/auth.js';
 export default function FuelExpensesPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'fuel' | 'expenses'>('fuel');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const currentUser = getCurrentUser();
   const isDriver = currentUser?.role === 'driver';
@@ -30,12 +31,28 @@ export default function FuelExpensesPage() {
   const fuelLogs = allFuelLogs.filter((l: any) => {
     if (dateRange.start && new Date(l.log_date) < new Date(dateRange.start)) return false;
     if (dateRange.end && new Date(l.log_date) > new Date(dateRange.end)) return false;
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      const trip = trips.find((t: any) => t.id === l.trip_id);
+      return (
+        l.vehicle?.registration_number?.toLowerCase().includes(term) ||
+        trip?.source?.toLowerCase().includes(term) ||
+        trip?.destination?.toLowerCase().includes(term)
+      );
+    }
     return true;
   });
 
   const expenses = allExpenses.filter((e: any) => {
     if (dateRange.start && new Date(e.expense_date) < new Date(dateRange.start)) return false;
     if (dateRange.end && new Date(e.expense_date) > new Date(dateRange.end)) return false;
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      return (
+        e.vehicle?.registration_number?.toLowerCase().includes(term) ||
+        e.category?.toLowerCase().includes(term)
+      );
+    }
     return true;
   });
 
@@ -170,6 +187,24 @@ export default function FuelExpensesPage() {
 
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 p-4 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
         <div className="flex items-center gap-4 text-sm">
+          <div className="relative">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+            </svg>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={activeTab === 'fuel' ? 'Search vehicle, route…' : 'Search vehicle, category…'}
+              className="pl-9 pr-8 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition w-56"
+            />
+            {searchTerm && (
+              <button onClick={() => setSearchTerm('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-slate-500 transition" aria-label="Clear">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            )}
+          </div>
+          <span className="text-gray-300 dark:text-slate-600">|</span>
           <span className="text-gray-600 dark:text-gray-300">Showing <strong>{currentRecords.length}</strong> records</span>
           <span className="text-gray-300 dark:text-slate-600">|</span>
           <span className="text-gray-600 dark:text-gray-300">Total: <strong className="text-gray-900 dark:text-white">₹{currentTotal.toLocaleString('en-IN')}</strong></span>

@@ -13,6 +13,7 @@ export default function MaintenancePage() {
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState({
     vehicle_id: '',
     description: '',
@@ -66,8 +67,14 @@ export default function MaintenancePage() {
   };
 
   const filteredLogs = logs.filter((log: any) => {
-    if (statusFilter) {
-      return log.status === statusFilter;
+    if (statusFilter && log.status !== statusFilter) return false;
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      return (
+        log.vehicle?.registration_number?.toLowerCase().includes(term) ||
+        log.vehicle?.name?.toLowerCase().includes(term) ||
+        log.description?.toLowerCase().includes(term)
+      );
     }
     return true;
   });
@@ -133,17 +140,31 @@ export default function MaintenancePage() {
       )}
 
       {/* Filter Bar */}
-      <div className="flex justify-between items-center mb-4 bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 p-4 rounded-xl">
-        <span className="text-sm font-semibold text-slate-500">Filter Log Status:</span>
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-850 dark:text-slate-300 text-sm rounded py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
-        >
-          <option value="">All Logs</option>
-          <option value="Open">Open</option>
-          <option value="Closed">Closed</option>
-        </select>
+      <div className="flex flex-col sm:flex-row gap-3 items-center mb-4 bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 p-4 rounded-xl">
+        <div className="relative flex-1 max-w-xs">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by vehicle or description…"
+            className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-gray-700 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition"
+          />
+        </div>
+        <div className="flex items-center gap-2 ml-auto">
+          <span className="text-sm font-semibold text-slate-500">Status:</span>
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+            className="bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-850 dark:text-slate-300 text-sm rounded py-1.5 px-3 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
+          >
+            <option value="">All Logs</option>
+            <option value="Open">Open</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
       </div>
 
       {loadingLogs ? (
