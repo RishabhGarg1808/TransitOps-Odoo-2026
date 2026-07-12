@@ -56,5 +56,15 @@ router.get('/export.csv', async (req: Request, res: Response, next: NextFunction
   }
 });
 
+router.get('/monthly-costs', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const months = parseInt(req.query.months as string) || 6;
+    const data = await ReportsService.getMonthlyOperationalCosts(months);
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
 

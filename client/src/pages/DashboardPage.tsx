@@ -8,11 +8,17 @@ import { getCurrentUser } from '../api/auth.js';
 import { getDriver } from '../api/drivers.js';
 import { getTrips } from '../api/trips.js';
 import { getFuelLogs } from '../api/fuelExpense.js';
+import FinancialAnalystDashboard from '../components/FinancialAnalystDashboard.js';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
   const isDriver = currentUser?.role === 'driver';
+  const isAnalyst = currentUser?.role === 'financial_analyst';
+
+  if (isAnalyst) {
+    return <FinancialAnalystDashboard />;
+  }
 
   // State for Fleet Manager Dashboard
   const [useMock, setUseMock] = useState(true);

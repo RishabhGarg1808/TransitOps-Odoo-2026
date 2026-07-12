@@ -162,3 +162,17 @@ export const getMockReports = async (filters?: {
   }
   return filtered;
 };
+
+export const mockMonthlyCosts = [
+  { month: '2026-01', fuel: 42000, maintenance: 18000, other: 6000 },
+  { month: '2026-02', fuel: 38500, maintenance: 12000, other: 4500 },
+  { month: '2026-03', fuel: 41000, maintenance: 15000, other: 5000 },
+  { month: '2026-04', fuel: 39000, maintenance: 11000, other: 4800 },
+  { month: '2026-05', fuel: 43000, maintenance: 20000, other: 6200 },
+  { month: '2026-06', fuel: 45000, maintenance: 14000, other: 5500 },
+];
+
+export const getMockMonthlyCosts = async (months: number = 6) => {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return mockMonthlyCosts.slice(-months);
+};

@@ -1,4 +1,4 @@
-import { getMockDashboard, getMockReports } from './__mocks__/reports.js';
+import { getMockDashboard, getMockReports, getMockMonthlyCosts } from './__mocks__/reports.js';
 import { getToken } from './auth.js';
 
 export interface VehicleReportItem {
@@ -84,4 +84,15 @@ export function getExportCsvUrl(
   }
 
   return `${API_BASE_URL}/reports/export.csv?${queryParams.toString()}`;
+}
+
+export async function fetchMonthlyOperationalCosts(months: number = 6, useMock = false) {
+  if (useMock) {
+    return getMockMonthlyCosts(months);
+  }
+  const response = await fetch(`${API_BASE_URL}/reports/monthly-costs?months=${months}`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch monthly costs');
+  }
+  return response.json();
 }

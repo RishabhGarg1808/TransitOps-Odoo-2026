@@ -275,4 +275,53 @@ export class ReportsService {
 
     return csvContent;
   }
+  static async getMonthlyOperationalCosts(months: number) {
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - months);
+    
+    const fuelByMonth = await prisma.fuelLog.groupBy({
+      by: ['log_date'],
+      _sum: { cost: true },
+      where: { log_date: { gte: startDate } },
+    });
+
+    const maintByMonth = await prisma.maintenanceLog.groupBy({
+      by: ['createdAt'],
+      _sum: { cost: true },
+      where: { createdAt: { gte: startDate }, status: 'Closed' },
+    });
+
+    const expenseByMonth = await prisma.expense.groupBy({
+      by: ['expense_date'],
+      _sum: { amount: true },
+      where: { expense_date: { gte: startDate } },
+    });
+
+    const monthMap = new Map<string, { month: string; fuel: number; maintenance: number; other: number }>();
+
+    const getMonthKey = (date: Date) => {
+      const d = new Date(date);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    fuelByMonth.forEach(f => {
+      const key = getMonthKey(f.log_date);
+      if (!monthMap.has(key)) monthMap.set(key, { month: key, fuel: 0, maintenance: 0, other: 0 });
+      monthMap.get(key)!.fuel += Number(f._sum.cost || 0);
+    });
+
+    maintByMonth.forEach(m => {
+      const key = getMonthKey(m.createdAt);
+      if (!monthMap.has(key)) monthMap.set(key, { month: key, fuel: 0, maintenance: 0, other: 0 });
+      monthMap.get(key)!.maintenance += Number(m._sum.cost || 0);
+    });
+
+    expenseByMonth.forEach(e => {
+      const key = getMonthKey(e.expense_date);
+      if (!monthMap.has(key)) monthMap.set(key, { month: key, fuel: 0, maintenance: 0, other: 0 });
+      monthMap.get(key)!.other += Number(e._sum.amount || 0);
+    });
+
+    return Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+  }
 }
