@@ -52,4 +52,13 @@ router.post('/expenses', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
+router.get('/operational-costs', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const costs = await FuelExpenseService.getOperationalCosts();
+    res.json(costs);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

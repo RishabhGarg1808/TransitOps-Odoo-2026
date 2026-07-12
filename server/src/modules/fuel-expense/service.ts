@@ -44,4 +44,25 @@ export class FuelExpenseService {
       include: { vehicle: true },
     });
   }
+
+  static async getOperationalCosts() {
+    const vehicles = await prisma.vehicle.findMany({
+      include: {
+        fuelLogs: true,
+        maintenanceLogs: true,
+      },
+    });
+
+    return vehicles.map(vehicle => {
+      const fuelTotal = vehicle.fuelLogs.reduce((sum, log) => sum + log.cost, 0);
+      const maintenanceTotal = vehicle.maintenanceLogs.reduce((sum, log) => sum + log.cost, 0);
+      return {
+        vehicle_id: vehicle.id,
+        registration_number: vehicle.registration_number,
+        fuel_cost: fuelTotal,
+        maintenance_cost: maintenanceTotal,
+        total_operational_cost: fuelTotal + maintenanceTotal,
+      };
+    });
+  }
 }
