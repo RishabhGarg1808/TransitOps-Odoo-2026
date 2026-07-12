@@ -1,4 +1,6 @@
 const { execSync, spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 console.log('🚀 Starting TransitOps development environment...');
 
@@ -12,11 +14,31 @@ function runCmd(cmd, options = {}) {
   }
 }
 
-// 1. Start database container
-console.log('🐳 Starting PostgreSQL container...');
-const dockerStarted = runCmd('docker compose up -d');
-if (!dockerStarted) {
-  console.log('⚠️  Docker is not installed or not running. Please make sure PostgreSQL is running on port 5432.');
+// Read database URL from server/.env to determine if we need local Docker DB
+let databaseUrl = '';
+try {
+  const envContent = fs.readFileSync(path.join(__dirname, 'server', '.env'), 'utf8');
+  const match = envContent.match(/DATABASE_URL=["']?([^"'\n\r#]+)/);
+  if (match) {
+    databaseUrl = match[1].trim();
+  }
+} catch (e) {
+  // If .env doesn't exist, we will assume local database
+}
+
+const isLocalDb = !databaseUrl || databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+
+let dockerStarted = false;
+
+if (isLocalDb) {
+  // 1. Start database container
+  console.log('🐳 Starting local PostgreSQL container...');
+  dockerStarted = runCmd('docker compose up -d');
+  if (!dockerStarted) {
+    console.log('⚠️  Docker is not installed or not running. Please make sure PostgreSQL is running on port 5432.');
+  }
+} else {
+  console.log('☁️  Using external database (Neon/Cloud). Skipping local PostgreSQL container startup.');
 }
 
 // 2. Install dependencies
@@ -24,28 +46,31 @@ console.log('📦 Installing dependencies...');
 runCmd('npm install');
 
 // 3. Wait for Database to become ready
-if (dockerStarted) {
-  console.log('⏳ Waiting for PostgreSQL to be ready...');
-  let ready = false;
-  for (let i = 0; i < 30; i++) {
-    try {
-      execSync('docker exec transitops-postgres pg_isready -U postgres', { stdio: 'ignore' });
-      ready = true;
-      break;
-    } catch (e) {
-      process.stdout.write('.');
-      // Cross-platform synchronous sleep using node
-      execSync('node -e "setTimeout(() => {}, 1000)"');
+if (isLocalDb) {
+  if (dockerStarted) {
+    console.log('⏳ Waiting for PostgreSQL container to be ready...');
+    let ready = false;
+    for (let i = 0; i < 30; i++) {
+      try {
+        execSync('docker exec transitops-postgres pg_isready -U postgres', { stdio: 'ignore' });
+        ready = true;
+        break;
+      } catch (e) {
+        process.stdout.write('.');
+        execSync('node -e "setTimeout(() => {}, 1000)"');
+      }
     }
-  }
-  if (ready) {
-    console.log('\n✅ Database is ready.');
+    if (ready) {
+      console.log('\n✅ Database container is ready.');
+    } else {
+      console.log('\n⚠️  Database container check timed out, continuing anyway...');
+    }
   } else {
-    console.log('\n⚠️  Database check timed out, continuing anyway...');
+    console.log('⏳ Sleeping 5 seconds for local PostgreSQL connection...');
+    execSync('node -e "setTimeout(() => {}, 5000)"');
   }
 } else {
-  console.log('⏳ Sleeping 5 seconds for local PostgreSQL connection...');
-  execSync('node -e "setTimeout(() => {}, 5000)"');
+  console.log('✅ External database configured.');
 }
 
 // 4. Compile shared package
