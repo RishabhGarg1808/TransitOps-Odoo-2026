@@ -1,0 +1,59 @@
+import { getMockDashboard, getMockReports } from './__mocks__/reports.js';
+
+const API_BASE_URL = 'http://localhost:4000';
+
+export async function fetchDashboardKpis(
+  filters: { vehicleType?: string; vehicleStatus?: string; startDate?: string; endDate?: string } = {},
+  useMock = false
+) {
+  if (useMock) {
+    return getMockDashboard();
+  }
+
+  const queryParams = new URLSearchParams();
+  if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
+  if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
+  if (filters.startDate) queryParams.append('startDate', filters.startDate);
+  if (filters.endDate) queryParams.append('endDate', filters.endDate);
+
+  const response = await fetch(`${API_BASE_URL}/reports/dashboard?${queryParams.toString()}`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch live dashboard KPIs');
+  }
+  return response.json();
+}
+
+export async function fetchVehicleReports(
+  filters: { vehicleType?: string; vehicleStatus?: string } = {},
+  useMock = false
+) {
+  if (useMock) {
+    return getMockReports(filters);
+  }
+
+  const queryParams = new URLSearchParams();
+  if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
+  if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
+
+  const response = await fetch(`${API_BASE_URL}/reports/fleet-utilization?${queryParams.toString()}`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch live vehicle reports');
+  }
+  return response.json();
+}
+
+export function getExportCsvUrl(
+  filters: { vehicleType?: string; vehicleStatus?: string } = {},
+  useMock = false
+) {
+  if (useMock) {
+    // Generate a local object URL for mock data CSV
+    return '';
+  }
+
+  const queryParams = new URLSearchParams();
+  if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
+  if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
+
+  return `${API_BASE_URL}/reports/export.csv?${queryParams.toString()}`;
+}

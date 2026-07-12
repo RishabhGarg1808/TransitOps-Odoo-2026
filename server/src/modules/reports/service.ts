@@ -1,61 +1,148 @@
 import { prisma } from '../../lib/prisma.js';
+import { VehicleStatus, DriverStatus, TripStatus } from '@prisma/client';
+
+export interface ReportFilters {
+  status?: VehicleStatus;
+  type?: string;
+  startDate?: string;
+  endDate?: string;
+}
 
 export class ReportsService {
-  static async getDashboard() {
-    // 1. Vehicle counts by status
-    const vehicles = await prisma.vehicle.findMany();
+  /**
+   * Helper to compute operational cost for a vehicle.
+   * TODO: Swap with Person B's aggregation method once they expose it in FuelExpenseService or MaintenanceService.
+   */
+  private static async calculateVehicleOperationalCost(
+    vehicleId: string,
+    dateFilter: { gte?: Date; lte?: Date } = {}
+  ) {
+    const fuelCostAgg = await prisma.fuelLog.aggregate({
+      where: {
+        vehicle_id: vehicleId,
+        ...(dateFilter.gte || dateFilter.lte ? { log_date: dateFilter } : {}),
+      },
+      _sum: { cost: true },
+    });
+
+    const maintenanceCostAgg = await prisma.maintenanceLog.aggregate({
+      where: {
+        vehicle_id: vehicleId,
+        ...(dateFilter.gte || dateFilter.lte ? { createdAt: dateFilter } : {}),
+      },
+      _sum: { cost: true },
+    });
+
+    const otherExpenseAgg = await prisma.expense.aggregate({
+      where: {
+        vehicle_id: vehicleId,
+        ...(dateFilter.gte || dateFilter.lte ? { expense_date: dateFilter } : {}),
+      },
+      _sum: { amount: true },
+    });
+
+    const fuel = fuelCostAgg._sum.cost || 0;
+    const maintenance = maintenanceCostAgg._sum.cost || 0;
+    const other = otherExpenseAgg._sum.amount || 0;
+
+    return {
+      fuel,
+      maintenance,
+      other,
+      total: fuel + maintenance + other,
+    };
+  }
+
+  static async getDashboard(filters: ReportFilters = {}) {
+    const dateFilter: { gte?: Date; lte?: Date } = {};
+    if (filters.startDate) dateFilter.gte = new Date(filters.startDate);
+    if (filters.endDate) dateFilter.lte = new Date(filters.endDate);
+
+    const hasDateFilter = !!(filters.startDate || filters.endDate);
+
+    // 1. Vehicle counts (by status/type)
+    const vehicleWhere: any = {};
+    if (filters.type) vehicleWhere.type = { contains: filters.type, mode: 'insensitive' };
+    if (filters.status) vehicleWhere.status = filters.status;
+
+    const vehicles = await prisma.vehicle.findMany({ where: vehicleWhere });
     const totalVehicles = vehicles.length;
     const availableVehicles = vehicles.filter(v => v.status === 'Available').length;
     const onTripVehicles = vehicles.filter(v => v.status === 'OnTrip').length;
     const inShopVehicles = vehicles.filter(v => v.status === 'InShop').length;
+    const retiredVehicles = vehicles.filter(v => v.status === 'Retired').length;
 
-    // 2. Driver counts by status
-    const drivers = await prisma.driver.findMany();
+    // Active vehicles (excludes Retired)
+    const activeVehiclesCount = totalVehicles - retiredVehicles;
+
+    // Utilization Rate % = (OnTrip vehicles) / (non-retired vehicles) * 100
+    const utilizationRate = activeVehiclesCount > 0
+      ? Math.round((onTripVehicles / activeVehiclesCount) * 100 * 100) / 100
+      : 0;
+
+    // 2. Driver counts
+    const driverWhere: any = {};
+    if (filters.status) {
+      // If we filtered by vehicle status, map it to driver status where possible or ignore
+      if (filters.status === 'OnTrip') driverWhere.status = 'OnTrip';
+      else if (filters.status === 'Available') driverWhere.status = 'Available';
+    }
+    const drivers = await prisma.driver.findMany({ where: driverWhere });
     const totalDrivers = drivers.length;
     const availableDrivers = drivers.filter(d => d.status === 'Available').length;
+    const onTripDrivers = drivers.filter(d => d.status === 'OnTrip').length;
 
     // 3. Trips counts
-    const trips = await prisma.trip.findMany();
+    const tripWhere: any = {};
+    if (hasDateFilter) {
+      tripWhere.createdAt = dateFilter;
+    }
+    const trips = await prisma.trip.findMany({ where: tripWhere });
     const totalTrips = trips.length;
     const completedTrips = trips.filter(t => t.status === 'Completed').length;
     const activeTrips = trips.filter(t => t.status === 'Dispatched').length;
+    const pendingTrips = trips.filter(t => t.status === 'Draft').length;
 
     // 4. Financial Calculations
-    // Total maintenance cost
-    const maintenanceCosts = await prisma.maintenanceLog.aggregate({
+    const fuelCostAgg = await prisma.fuelLog.aggregate({
+      where: hasDateFilter ? { log_date: dateFilter } : {},
       _sum: { cost: true },
     });
-    const totalMaintenanceCost = maintenanceCosts._sum.cost || 0;
+    const totalFuelCost = fuelCostAgg._sum.cost || 0;
 
-    // Total fuel cost
-    const fuelCosts = await prisma.fuelLog.aggregate({
+    const maintenanceCostAgg = await prisma.maintenanceLog.aggregate({
+      where: hasDateFilter ? { createdAt: dateFilter } : {},
       _sum: { cost: true },
     });
-    const totalFuelCost = fuelCosts._sum.cost || 0;
+    const totalMaintenanceCost = maintenanceCostAgg._sum.cost || 0;
 
-    // Total other expenses
-    const otherExpenses = await prisma.expense.aggregate({
+    const expenseAgg = await prisma.expense.aggregate({
+      where: hasDateFilter ? { expense_date: dateFilter } : {},
       _sum: { amount: true },
     });
-    const totalOtherExpenses = otherExpenses._sum.amount || 0;
+    const totalOtherExpenses = expenseAgg._sum.amount || 0;
 
     const totalOperationalCost = totalFuelCost + totalMaintenanceCost + totalOtherExpenses;
 
     return {
       vehicles: {
         total: totalVehicles,
+        active: activeVehiclesCount,
         available: availableVehicles,
         onTrip: onTripVehicles,
         inShop: inShopVehicles,
+        retired: retiredVehicles,
       },
       drivers: {
         total: totalDrivers,
         available: availableDrivers,
+        onDuty: onTripDrivers,
       },
       trips: {
         total: totalTrips,
         completed: completedTrips,
         active: activeTrips,
+        pending: pendingTrips,
       },
       financials: {
         totalFuelCost,
@@ -63,41 +150,96 @@ export class ReportsService {
         totalOtherExpenses,
         totalOperationalCost,
       },
+      utilizationRate,
     };
   }
 
-  static async getFleetUtilization() {
-    const vehicles = await prisma.vehicle.findMany();
-    if (vehicles.length === 0) return { utilizationRate: 0 };
+  static async getFleetUtilization(filters: ReportFilters = {}) {
+    // This is utilized by the detailed Reports page table as well.
+    // It returns the list of detailed vehicle reports based on filters.
+    const vehicleWhere: any = {};
+    if (filters.type) {
+      vehicleWhere.type = { contains: filters.type, mode: 'insensitive' };
+    }
+    if (filters.status) {
+      vehicleWhere.status = filters.status;
+    }
 
-    const onTripCount = vehicles.filter(v => v.status === 'OnTrip').length;
-    const utilizationRate = (onTripCount / vehicles.length) * 100;
+    const dateFilter: { gte?: Date; lte?: Date } = {};
+    if (filters.startDate) dateFilter.gte = new Date(filters.startDate);
+    if (filters.endDate) dateFilter.lte = new Date(filters.endDate);
 
-    return {
-      totalVehicles: vehicles.length,
-      onTripVehicles: onTripCount,
-      utilizationRate: Math.round(utilizationRate * 100) / 100,
-    };
-  }
-
-  static async getExportCSV() {
     const vehicles = await prisma.vehicle.findMany({
+      where: vehicleWhere,
       include: {
-        maintenanceLogs: true,
-        fuelLogs: true,
-        expenses: true,
+        trips: {
+          where: filters.startDate || filters.endDate ? { createdAt: dateFilter } : {},
+        },
+        fuelLogs: {
+          where: filters.startDate || filters.endDate ? { log_date: dateFilter } : {},
+        },
       },
     });
 
-    let csvContent = 'ID,Registration Number,Name,Type,Odometer,Status,Fuel Cost,Maintenance Cost,Other Expenses,Total Operational Cost\n';
+    const reportItems = [];
 
     for (const v of vehicles) {
-      const fuelCost = v.fuelLogs.reduce((acc, log) => acc + log.cost, 0);
-      const maintCost = v.maintenanceLogs.reduce((acc, log) => acc + log.cost, 0);
-      const otherCost = v.expenses.reduce((acc, log) => acc + log.amount, 0);
-      const totalCost = fuelCost + maintCost + otherCost;
+      // Calculate operational cost using helper
+      const costs = await this.calculateVehicleOperationalCost(
+        v.id,
+        filters.startDate || filters.endDate ? dateFilter : {}
+      );
 
-      csvContent += `"${v.id}","${v.registration_number}","${v.name}","${v.type}",${v.odometer},"${v.status}",${fuelCost},${maintCost},${otherCost},${totalCost}\n`;
+      // Fuel Efficiency: total planned/actual distance / total fuel liters
+      const totalLiters = v.fuelLogs.reduce((sum, log) => sum + log.liters, 0);
+      
+      // We calculate total distance of completed or active trips
+      const totalDistance = v.trips
+        .filter(t => t.status === 'Completed' || t.status === 'Dispatched')
+        .reduce((sum, trip) => sum + (trip.actual_distance || trip.planned_distance || 0), 0);
+
+      const fuelEfficiency = totalLiters > 0
+        ? Math.round((totalDistance / totalLiters) * 10) / 10
+        : 0;
+
+      // Actual Revenue: sum of revenue of completed trips
+      const completedTrips = v.trips.filter(t => t.status === 'Completed');
+      const totalRevenue = completedTrips.reduce((sum, trip) => sum + (trip.revenue || 0), 0);
+
+      // ROI %: (Revenue - Cost) / Acquisition Cost * 100
+      const roi = v.acquisition_cost > 0
+        ? Math.round(((totalRevenue - costs.total) / v.acquisition_cost) * 100 * 10) / 10
+        : 0;
+
+      reportItems.push({
+        id: v.id,
+        registration_number: v.registration_number,
+        name: v.name,
+        type: v.type,
+        odometer: v.odometer,
+        status: v.status,
+        acquisition_cost: v.acquisition_cost,
+        revenue: totalRevenue,
+        fuelCost: costs.fuel,
+        maintenanceCost: costs.maintenance,
+        otherExpenses: costs.other,
+        totalOperationalCost: costs.total,
+        fuelEfficiency,
+        roi,
+        tripsCount: v.trips.length,
+      });
+    }
+
+    return reportItems;
+  }
+
+  static async getExportCSV(filters: ReportFilters = {}) {
+    const reportData = await this.getFleetUtilization(filters);
+
+    let csvContent = 'ID,Registration Number,Name,Type,Odometer,Status,Acquisition Cost,Revenue,Fuel Cost,Maintenance Cost,Other Expenses,Total Operational Cost,Fuel Efficiency (km/L),ROI (%)\n';
+
+    for (const v of reportData) {
+      csvContent += `"${v.id}","${v.registration_number}","${v.name}","${v.type}",${v.odometer},"${v.status}",${v.acquisition_cost},${(v as any).revenue},${v.fuelCost},${v.maintenanceCost},${v.otherExpenses},${v.totalOperationalCost},${v.fuelEfficiency},${v.roi}\n`;
     }
 
     return csvContent;

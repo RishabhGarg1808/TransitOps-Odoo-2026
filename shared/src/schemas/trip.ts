@@ -11,6 +11,7 @@ export const tripSchema = z.object({
   cargo_weight: z.number().positive('Cargo weight must be positive'),
   planned_distance: z.number().positive('Planned distance must be positive'),
   actual_distance: z.number().nonnegative('Actual distance must be non-negative').optional(),
+  revenue: z.number().nonnegative('Revenue must be non-negative').optional().default(0),
   status: tripStatusSchema.default('Draft'),
 });
 

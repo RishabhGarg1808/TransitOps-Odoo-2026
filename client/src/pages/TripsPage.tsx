@@ -12,6 +12,7 @@ export default function TripsPage() {
     destination: '',
     cargo_weight: 0,
     planned_distance: 0,
+    revenue: 0,
   });
   const [completeDistance, setCompleteDistance] = useState<Record<string, number>>({});
 
@@ -24,7 +25,7 @@ export default function TripsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       setShowCreateForm(false);
-      setFormData({ vehicle_id: '', driver_id: '', source: '', destination: '', cargo_weight: 0, planned_distance: 0 });
+      setFormData({ vehicle_id: '', driver_id: '', source: '', destination: '', cargo_weight: 0, planned_distance: 0, revenue: 0 });
     },
     onError: (err: any) => alert(err.message)
   });
@@ -65,6 +66,7 @@ export default function TripsPage() {
       ...formData,
       cargo_weight: Number(formData.cargo_weight),
       planned_distance: Number(formData.planned_distance),
+      revenue: Number(formData.revenue),
     });
   };
 
@@ -148,6 +150,15 @@ export default function TripsPage() {
             />
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Revenue (₹)</label>
+            <input 
+              required type="number" min="0" step="0.01"
+              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
+              value={formData.revenue} onChange={e => setFormData({...formData, revenue: Number(e.target.value)})} 
+            />
+          </div>
+
           <div className="col-span-1 md:col-span-2 flex justify-end mt-2">
             <button type="submit" disabled={createMutation.isPending} className="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-md font-medium shadow-sm">
               {createMutation.isPending ? 'Creating...' : 'Create Draft Trip'}
@@ -178,9 +189,13 @@ export default function TripsPage() {
                     <p className="text-xs text-gray-500 font-medium uppercase">Route</p>
                     <p className="font-semibold text-gray-900 mt-1">{trip.source} → {trip.destination}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-center">
                     <p className="text-xs text-gray-500 font-medium uppercase">Distance</p>
                     <p className="font-semibold text-gray-900 mt-1">{trip.actual_distance || trip.planned_distance} km</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500 font-medium uppercase">Revenue</p>
+                    <p className="font-semibold text-emerald-600 mt-1">₹{(trip.revenue || 0).toLocaleString()}</p>
                   </div>
                 </div>
                 

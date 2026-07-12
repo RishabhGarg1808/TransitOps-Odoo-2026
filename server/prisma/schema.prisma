@@ -1,3 +1,6 @@
+// WARNING: This project connects to a shared remote Neon PostgreSQL database.
+// Do not re-initialize, migrate dev locally in a way that disrupts other developers' work,
+// or redirect the connection to local Docker databases.
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -94,6 +97,7 @@ model Trip {
   cargo_weight     Float
   planned_distance Float
   actual_distance  Float?
+  revenue          Float      @default(0)
   status           TripStatus @default(Draft)
   fuelLogs         FuelLog[]
   createdAt        DateTime   @default(now())

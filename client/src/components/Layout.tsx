@@ -15,6 +15,7 @@ export default function Layout() {
                 <Link to="/trips" className="px-3 py-2 rounded-md text-sm font-medium hover:bg-slate-700">Trips</Link>
                 <Link to="/maintenance" className="px-3 py-2 rounded-md text-sm font-medium hover:bg-slate-700">Maintenance</Link>
                 <Link to="/fuel-expenses" className="px-3 py-2 rounded-md text-sm font-medium hover:bg-slate-700">Fuel & Expenses</Link>
+                <Link to="/reports" className="px-3 py-2 rounded-md text-sm font-medium hover:bg-slate-700">Reports</Link>
               </div>
             </div>
             <div className="flex items-center">
@@ -23,9 +24,10 @@ export default function Layout() {
           </div>
         </div>
       </nav>
-      <main className="flex-grow max-w-7xl w-full mx-auto py-6 sm:px-6 lg:px-8">
+      <main className="flex-grow max-w-7xl w-full mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <Outlet />
       </main>
+
     </div>
   );
 }

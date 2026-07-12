@@ -120,7 +120,7 @@ export default function FuelExpensesPage() {
                     value={fuelData.liters} onChange={e => setFuelData({...fuelData, liters: Number(e.target.value)})} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Cost ($)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Cost (₹)</label>
                   <input required type="number" min="0" step="0.01" className="w-full border-gray-300 rounded-md shadow-sm p-2 border bg-gray-50"
                     value={fuelData.cost} onChange={e => setFuelData({...fuelData, cost: Number(e.target.value)})} />
                 </div>
@@ -154,7 +154,7 @@ export default function FuelExpensesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Amount (₹)</label>
                   <input required type="number" min="0" step="0.01" className="w-full border-gray-300 rounded-md shadow-sm p-2 border bg-gray-50"
                     value={expenseData.amount} onChange={e => setExpenseData({...expenseData, amount: Number(e.target.value)})} />
                 </div>
@@ -184,7 +184,7 @@ export default function FuelExpensesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(log.log_date).toLocaleDateString()}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{log.vehicle?.registration_number}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{log.liters} L</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${log.cost}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{log.cost}</td>
                     </tr>
                   ))}
                   {fuelLogs.length === 0 && <tr><td colSpan={4} className="px-6 py-8 text-center text-gray-500">No fuel logs found.</td></tr>}
@@ -206,7 +206,7 @@ export default function FuelExpensesPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(exp.expense_date).toLocaleDateString()}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{exp.vehicle?.registration_number}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{exp.category}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${exp.amount}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{exp.amount}</td>
                     </tr>
                   ))}
                   {expenses.length === 0 && <tr><td colSpan={4} className="px-6 py-8 text-center text-gray-500">No expenses found.</td></tr>}

@@ -83,6 +83,7 @@ export class TripService {
         destination: data.destination,
         cargo_weight: data.cargo_weight,
         planned_distance: data.planned_distance,
+        revenue: data.revenue || 0,
         status: 'Draft',
       },
     });

@@ -90,7 +90,7 @@ export default function MaintenancePage() {
           </div>
 
           <div className="col-span-1">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Initial Cost Estimate ($)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Initial Cost Estimate (₹)</label>
             <input 
               required type="number" min="0" step="0.01"
               className="w-full border-gray-300 rounded-md shadow-sm focus:ring-amber-500 focus:border-amber-500 p-2.5 border bg-gray-50"
@@ -136,7 +136,7 @@ export default function MaintenancePage() {
                     {log.description}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    ${log.cost}
+                    ₹{log.cost}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     {log.status === 'Open' && (
