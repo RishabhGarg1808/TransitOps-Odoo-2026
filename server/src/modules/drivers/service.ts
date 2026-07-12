@@ -2,9 +2,22 @@ import { prisma } from '../../lib/prisma.js';
 import { DriverInput, DriverStatus } from 'shared';
 
 export class DriverService {
-  static async getAll(filters: { status?: DriverStatus }) {
+  static async getAll(filters: { status?: DriverStatus; expired?: boolean }) {
     const where: any = {};
     if (filters.status) where.status = filters.status;
+    
+    if (filters.expired !== undefined) {
+      if (filters.expired) {
+        where.license_expiry = {
+          lt: new Date(),
+        };
+      } else {
+        where.license_expiry = {
+          gte: new Date(),
+        };
+      }
+    }
+
     return prisma.driver.findMany({ where });
   }
 

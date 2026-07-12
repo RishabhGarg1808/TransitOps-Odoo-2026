@@ -1,16 +1,25 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { driverSchema, driverStatusSchema } from 'shared';
 import { DriverService } from './service.js';
+import { requireAuth } from '../../middleware/auth.js';
+import { requireRole } from '../../middleware/requireRole.js';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+// Require auth for all driver endpoints
+router.use(requireAuth);
+
+router.get('/', requireRole(['fleet_manager', 'safety_officer']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const statusQuery = req.query.status as string;
     const statusParsed = statusQuery ? driverStatusSchema.parse(statusQuery) : undefined;
 
+    const expiredQuery = req.query.expired as string;
+    const expiredParsed = expiredQuery === 'true' ? true : expiredQuery === 'false' ? false : undefined;
+
     const drivers = await DriverService.getAll({
       status: statusParsed,
+      expired: expiredParsed,
     });
     res.json(drivers);
   } catch (err) {
@@ -18,7 +27,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.post('/', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/', requireRole(['fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parseResult = driverSchema.safeParse(req.body);
     if (!parseResult.success) {
@@ -33,7 +42,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id', requireRole(['fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const parseResult = driverSchema.partial().safeParse(req.body);
