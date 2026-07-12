@@ -1,4 +1,24 @@
 import { getMockDashboard, getMockReports } from './__mocks__/reports.js';
+import { getToken } from './auth.js';
+
+export interface VehicleReportItem {
+  id: string;
+  registration_number: string;
+  name: string;
+  type: string;
+  odometer: number;
+  status: 'Available' | 'OnTrip' | 'InShop' | 'Retired';
+  region: string;
+  acquisition_cost: number;
+  revenue: number;
+  fuelCost: number;
+  maintenanceCost: number;
+  otherExpenses: number;
+  totalOperationalCost: number;
+  fuelEfficiency: number; // km per liter
+  roi: number; // % ROI
+  tripsCount: number;
+}
 
 const API_BASE_URL = 'http://localhost:4000';
 
@@ -57,6 +77,11 @@ export function getExportCsvUrl(
   if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
   if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
   if (filters.region) queryParams.append('region', filters.region);
+  
+  const token = getToken();
+  if (token) {
+    queryParams.append('token', token);
+  }
 
   return `${API_BASE_URL}/reports/export.csv?${queryParams.toString()}`;
 }

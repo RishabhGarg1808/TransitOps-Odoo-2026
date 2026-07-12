@@ -1,21 +1,4 @@
-export interface VehicleReportItem {
-  id: string;
-  registration_number: string;
-  name: string;
-  type: string;
-  odometer: number;
-  status: 'Available' | 'OnTrip' | 'InShop' | 'Retired';
-  region: string;
-  acquisition_cost: number;
-  revenue: number;
-  fuelCost: number;
-  maintenanceCost: number;
-  otherExpenses: number;
-  totalOperationalCost: number;
-  fuelEfficiency: number; // km per liter
-  roi: number; // % ROI
-  tripsCount: number;
-}
+import { type VehicleReportItem } from '../reports.js';
 
 export const mockDashboardKpi = {
   vehicles: {

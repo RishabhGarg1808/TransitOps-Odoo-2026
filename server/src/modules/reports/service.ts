@@ -29,6 +29,7 @@ export class ReportsService {
     const maintenanceCostAgg = await prisma.maintenanceLog.aggregate({
       where: {
         vehicle_id: vehicleId,
+        status: 'Closed',
         ...(dateFilter.gte || dateFilter.lte ? { createdAt: dateFilter } : {}),
       },
       _sum: { cost: true },
@@ -42,9 +43,9 @@ export class ReportsService {
       _sum: { amount: true },
     });
 
-    const fuel = fuelCostAgg._sum.cost || 0;
-    const maintenance = maintenanceCostAgg._sum.cost || 0;
-    const other = otherExpenseAgg._sum.amount || 0;
+    const fuel = Number(fuelCostAgg._sum.cost || 0);
+    const maintenance = Number(maintenanceCostAgg._sum.cost || 0);
+    const other = Number(otherExpenseAgg._sum.amount || 0);
 
     return {
       fuel,
@@ -128,16 +129,17 @@ export class ReportsService {
       },
       _sum: { cost: true },
     });
-    const totalFuelCost = fuelCostAgg?._sum?.cost || 0;
+    const totalFuelCost = Number(fuelCostAgg?._sum?.cost || 0);
 
     const maintenanceCostAgg = await prisma.maintenanceLog.aggregate({
       where: {
         ...baseFilter,
+        status: 'Closed',
         ...(hasDateFilter ? { createdAt: dateFilter } : {}),
       },
       _sum: { cost: true },
     });
-    const totalMaintenanceCost = maintenanceCostAgg?._sum?.cost || 0;
+    const totalMaintenanceCost = Number(maintenanceCostAgg?._sum?.cost || 0);
 
     const expenseAgg = await prisma.expense.aggregate({
       where: {
@@ -146,7 +148,7 @@ export class ReportsService {
       },
       _sum: { amount: true },
     });
-    const totalOtherExpenses = expenseAgg?._sum?.amount || 0;
+    const totalOtherExpenses = Number(expenseAgg?._sum?.amount || 0);
 
     const totalOperationalCost = totalFuelCost + totalMaintenanceCost + totalOtherExpenses;
 

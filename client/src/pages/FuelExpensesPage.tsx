@@ -1,34 +1,29 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFuelLogs, createFuelLog, getExpenses, createExpense } from '../api/fuelExpense';
+import { apiFetch, getCurrentUser } from '../api/auth.js';
 
 export default function FuelExpensesPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'fuel' | 'expenses'>('fuel');
+
+  const currentUser = getCurrentUser();
+  const canEdit = currentUser?.role === 'fleet_manager';
+  const [errorMsg, setErrorMsg] = useState('');
 
   const { data: fuelLogs = [] } = useQuery({ queryKey: ['fuelLogs'], queryFn: getFuelLogs });
   const { data: expenses = [] } = useQuery({ queryKey: ['expenses'], queryFn: getExpenses });
   const { data: trips = [] } = useQuery({ 
     queryKey: ['completed-trips'], 
     queryFn: async () => {
-      const res = await fetch('http://localhost:4000/trips');
-      const data = await res.json();
+      const data = await apiFetch('/trips');
       return data.filter((t: any) => t.status === 'Completed');
     }
   });
 
   const { data: vehicles = [] } = useQuery({ 
     queryKey: ['all-vehicles'], 
-    queryFn: async () => {
-      // Attempt to get all vehicles if person A has implemented it
-      try {
-        const res = await fetch('http://localhost:4000/vehicles');
-        if (res.ok) return res.json();
-      } catch (e) {}
-      // Fallback
-      const res = await fetch('http://localhost:4000/trips/available-vehicles');
-      return res.json();
-    }
+    queryFn: () => apiFetch('/vehicles')
   });
 
   const [fuelData, setFuelData] = useState({ vehicle_id: '', trip_id: '', liters: 0, cost: 0 });
@@ -54,6 +49,11 @@ export default function FuelExpensesPage() {
 
   const submitFuel = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
+    if (fuelData.liters <= 0 || fuelData.cost <= 0) {
+      setErrorMsg('Liters and Cost must be greater than 0.');
+      return;
+    }
     fuelMutation.mutate({
       ...fuelData,
       trip_id: fuelData.trip_id || undefined,
@@ -64,6 +64,11 @@ export default function FuelExpensesPage() {
 
   const submitExpense = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg('');
+    if (expenseData.amount <= 0) {
+      setErrorMsg('Amount must be greater than 0.');
+      return;
+    }
     expenseMutation.mutate({
       ...expenseData,
       amount: Number(expenseData.amount),
@@ -93,9 +98,21 @@ export default function FuelExpensesPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
-          {activeTab === 'fuel' ? (
+          {!canEdit && (
+            <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+              <h3 className="font-bold text-gray-800">Summary (Read Only)</h3>
+              <p className="text-sm text-gray-500 mt-2">
+                Total Fuel Spend: ₹{fuelLogs.reduce((s: number, l: any) => s + l.cost, 0).toLocaleString()}
+              </p>
+              <p className="text-sm text-gray-500 mt-1">
+                Total Other Expenses: ₹{expenses.reduce((s: number, e: any) => s + e.amount, 0).toLocaleString()}
+              </p>
+            </div>
+          )}
+          {canEdit && activeTab === 'fuel' && (
             <form onSubmit={submitFuel} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
               <h2 className="font-bold text-lg mb-4 text-gray-800">Add Fuel Log</h2>
+              {errorMsg && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">{errorMsg}</div>}
               
               <div className="space-y-4">
                 <div>
@@ -129,9 +146,11 @@ export default function FuelExpensesPage() {
                 </button>
               </div>
             </form>
-          ) : (
+          )}
+          {canEdit && activeTab === 'expenses' && (
             <form onSubmit={submitExpense} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
               <h2 className="font-bold text-lg mb-4 text-gray-800">Add Expense</h2>
+              {errorMsg && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">{errorMsg}</div>}
               
               <div className="space-y-4">
                 <div>

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import FilterBar, { type FilterField } from '../components/FilterBar.js';
 import DataTable, { type ColumnDef } from '../components/DataTable.js';
 import { fetchVehicleReports, getExportCsvUrl } from '../api/reports.js';
-import { type VehicleReportItem } from '../api/__mocks__/reports.js';
+import { type VehicleReportItem } from '../api/reports.js';
 
 export default function ReportsPage() {
   const [useMock, setUseMock] = useState(true);
