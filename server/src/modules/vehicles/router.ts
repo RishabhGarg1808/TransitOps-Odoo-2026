@@ -14,12 +14,14 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const statusQuery = req.query.status as string;
     const typeQuery = req.query.type as string;
+    const regionQuery = req.query.region as string;
 
     const statusParsed = statusQuery ? vehicleStatusSchema.parse(statusQuery) : undefined;
 
     const vehicles = await VehicleService.getAll({
       status: statusParsed,
       type: typeQuery,
+      region: regionQuery,
     });
     res.json(vehicles);
   } catch (err) {

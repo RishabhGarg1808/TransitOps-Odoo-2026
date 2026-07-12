@@ -10,6 +10,7 @@ export default function ReportsPage() {
   const [filters, setFilters] = useState<Record<string, string>>({
     vehicleType: '',
     vehicleStatus: '',
+    region: '',
   });
 
   const { data = [], isLoading, error } = useQuery({
@@ -40,6 +41,17 @@ export default function ReportsPage() {
         { label: 'Retired', value: 'Retired' },
       ],
     },
+    {
+      name: 'region',
+      label: 'Region',
+      type: 'select',
+      options: [
+        { label: 'North', value: 'North' },
+        { label: 'South', value: 'South' },
+        { label: 'East', value: 'East' },
+        { label: 'West', value: 'West' },
+      ],
+    },
   ];
 
   const handleFilterChange = (name: string, value: string) => {
@@ -50,6 +62,7 @@ export default function ReportsPage() {
     setFilters({
       vehicleType: '',
       vehicleStatus: '',
+      region: '',
     });
   };
 
@@ -210,12 +223,22 @@ export default function ReportsPage() {
           </div>
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 shadow-sm hover:shadow transition"
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 shadow-sm hover:shadow transition print:hidden"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             Export CSV
+          </button>
+
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-sm font-bold rounded-xl hover:bg-slate-900 shadow-sm hover:shadow transition print:hidden"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Export PDF
           </button>
         </div>
       </div>

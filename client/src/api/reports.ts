@@ -3,7 +3,7 @@ import { getMockDashboard, getMockReports } from './__mocks__/reports.js';
 const API_BASE_URL = 'http://localhost:4000';
 
 export async function fetchDashboardKpis(
-  filters: { vehicleType?: string; vehicleStatus?: string; startDate?: string; endDate?: string } = {},
+  filters: { vehicleType?: string; vehicleStatus?: string; startDate?: string; endDate?: string; region?: string } = {},
   useMock = false
 ) {
   if (useMock) {
@@ -15,6 +15,7 @@ export async function fetchDashboardKpis(
   if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
   if (filters.startDate) queryParams.append('startDate', filters.startDate);
   if (filters.endDate) queryParams.append('endDate', filters.endDate);
+  if (filters.region) queryParams.append('region', filters.region);
 
   const response = await fetch(`${API_BASE_URL}/reports/dashboard?${queryParams.toString()}`);
   if (!response.ok) {
@@ -24,7 +25,7 @@ export async function fetchDashboardKpis(
 }
 
 export async function fetchVehicleReports(
-  filters: { vehicleType?: string; vehicleStatus?: string } = {},
+  filters: { vehicleType?: string; vehicleStatus?: string; region?: string } = {},
   useMock = false
 ) {
   if (useMock) {
@@ -34,6 +35,7 @@ export async function fetchVehicleReports(
   const queryParams = new URLSearchParams();
   if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
   if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
+  if (filters.region) queryParams.append('region', filters.region);
 
   const response = await fetch(`${API_BASE_URL}/reports/fleet-utilization?${queryParams.toString()}`);
   if (!response.ok) {
@@ -43,7 +45,7 @@ export async function fetchVehicleReports(
 }
 
 export function getExportCsvUrl(
-  filters: { vehicleType?: string; vehicleStatus?: string } = {},
+  filters: { vehicleType?: string; vehicleStatus?: string; region?: string } = {},
   useMock = false
 ) {
   if (useMock) {
@@ -54,6 +56,7 @@ export function getExportCsvUrl(
   const queryParams = new URLSearchParams();
   if (filters.vehicleType) queryParams.append('type', filters.vehicleType);
   if (filters.vehicleStatus) queryParams.append('status', filters.vehicleStatus);
+  if (filters.region) queryParams.append('region', filters.region);
 
   return `${API_BASE_URL}/reports/export.csv?${queryParams.toString()}`;
 }

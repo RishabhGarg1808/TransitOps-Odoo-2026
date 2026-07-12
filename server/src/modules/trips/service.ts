@@ -125,7 +125,7 @@ export class TripService {
     });
   }
 
-  static async complete(id: string, actualDistance: number) {
+  static async complete(id: string, actualDistance: number, fuelLiters?: number, fuelCost?: number) {
     const trip = await this.getById(id);
 
     if (trip.status !== 'Dispatched') {
@@ -156,6 +156,18 @@ export class TripService {
         where: { id: trip.driver_id },
         data: { status: 'Available' },
       });
+
+      // Insert Fuel Log if entered directly upon completion
+      if (fuelLiters && fuelCost) {
+        await tx.fuelLog.create({
+          data: {
+            vehicle_id: trip.vehicle_id,
+            trip_id: id,
+            liters: fuelLiters,
+            cost: fuelCost,
+          },
+        });
+      }
 
       return updatedTrip;
     });

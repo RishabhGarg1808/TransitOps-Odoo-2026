@@ -10,14 +10,16 @@ export interface Vehicle {
   odometer: number;
   acquisition_cost: number;
   status: VehicleStatus;
+  region: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export async function getVehicles(filters: { status?: string; type?: string } = {}): Promise<Vehicle[]> {
+export async function getVehicles(filters: { status?: string; type?: string; region?: string } = {}): Promise<Vehicle[]> {
   const params = new URLSearchParams();
   if (filters.status) params.append('status', filters.status);
   if (filters.type) params.append('type', filters.type);
+  if (filters.region) params.append('region', filters.region);
   
   const query = params.toString() ? `?${params.toString()}` : '';
   return apiFetch(`/vehicles${query}`);

@@ -62,6 +62,7 @@ model Vehicle {
   odometer            Float
   acquisition_cost    Float
   status              VehicleStatus    @default(Available)
+  region              String           @default("North")
   trips               Trip[]
   maintenanceLogs     MaintenanceLog[]
   fuelLogs            FuelLog[]

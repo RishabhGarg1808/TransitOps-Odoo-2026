@@ -15,6 +15,8 @@ export default function TripsPage() {
     revenue: 0,
   });
   const [completeDistance, setCompleteDistance] = useState<Record<string, number>>({});
+  const [completeFuelLiters, setCompleteFuelLiters] = useState<Record<string, number>>({});
+  const [completeFuelCost, setCompleteFuelCost] = useState<Record<string, number>>({});
 
   const { data: trips = [], isLoading: loadingTrips } = useQuery({ queryKey: ['trips'], queryFn: getTrips });
   const { data: vehicles = [] } = useQuery({ queryKey: ['available-vehicles'], queryFn: getAvailableVehicles });
@@ -41,7 +43,8 @@ export default function TripsPage() {
   });
 
   const completeMutation = useMutation({
-    mutationFn: ({ id, distance }: { id: string, distance: number }) => completeTrip(id, distance),
+    mutationFn: ({ id, distance, fuelLiters, fuelCost }: { id: string, distance: number, fuelLiters?: number, fuelCost?: number }) => 
+      completeTrip(id, distance, fuelLiters, fuelCost),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['available-vehicles'] });
@@ -226,23 +229,56 @@ export default function TripsPage() {
                     </>
                   )}
                   {trip.status === 'Dispatched' && (
-                    <div className="w-full flex gap-2 items-center">
-                      <input 
-                        type="number" 
-                        placeholder="Actual dist." 
-                        className="flex-1 border p-2 rounded text-sm min-w-0"
-                        value={completeDistance[trip.id] || ''}
-                        onChange={e => setCompleteDistance({...completeDistance, [trip.id]: Number(e.target.value)})}
-                      />
-                      <button 
-                        onClick={() => completeMutation.mutate({ id: trip.id, distance: completeDistance[trip.id] || trip.planned_distance })}
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-medium text-sm whitespace-nowrap"
-                      >
-                        Complete
-                      </button>
-                      <button onClick={() => cancelMutation.mutate(trip.id)} className="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 rounded font-medium text-sm border border-red-200">
-                        Cancel
-                      </button>
+                    <div className="w-full flex flex-col gap-3 p-3 bg-gray-50 border border-gray-150 rounded-lg">
+                      <p className="text-xs font-semibold text-gray-700 uppercase">Complete Trip Details</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Distance (km)</label>
+                          <input 
+                            type="number" 
+                            placeholder="Traveled" 
+                            className="w-full border p-1.5 rounded text-xs"
+                            value={completeDistance[trip.id] === undefined ? trip.planned_distance : completeDistance[trip.id]}
+                            onChange={e => setCompleteDistance({...completeDistance, [trip.id]: Number(e.target.value)})}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Fuel (Liters)</label>
+                          <input 
+                            type="number" 
+                            placeholder="Optional" 
+                            className="w-full border p-1.5 rounded text-xs"
+                            value={completeFuelLiters[trip.id] || ''}
+                            onChange={e => setCompleteFuelLiters({...completeFuelLiters, [trip.id]: Number(e.target.value)})}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Fuel Cost (₹)</label>
+                          <input 
+                            type="number" 
+                            placeholder="Optional" 
+                            className="w-full border p-1.5 rounded text-xs"
+                            value={completeFuelCost[trip.id] || ''}
+                            onChange={e => setCompleteFuelCost({...completeFuelCost, [trip.id]: Number(e.target.value)})}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2 justify-end mt-1">
+                        <button onClick={() => cancelMutation.mutate(trip.id)} className="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded font-medium text-xs border border-red-200">
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={() => completeMutation.mutate({ 
+                            id: trip.id, 
+                            distance: completeDistance[trip.id] === undefined ? trip.planned_distance : completeDistance[trip.id],
+                            fuelLiters: completeFuelLiters[trip.id] || undefined,
+                            fuelCost: completeFuelCost[trip.id] || undefined
+                          })}
+                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded font-medium text-xs whitespace-nowrap"
+                        >
+                          Complete
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

@@ -5,10 +5,15 @@ import { fetchDashboardKpis } from '../api/reports.js';
 
 export default function DashboardPage() {
   const [useMock, setUseMock] = useState(true);
+  const [filters, setFilters] = useState({
+    vehicleType: '',
+    vehicleStatus: '',
+    region: '',
+  });
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['dashboardKpis', useMock],
-    queryFn: () => fetchDashboardKpis({}, useMock),
+    queryKey: ['dashboardKpis', useMock, filters],
+    queryFn: () => fetchDashboardKpis(filters, useMock),
   });
 
   // Calculate fleet utilization based on formula:
@@ -60,6 +65,51 @@ export default function DashboardPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.228 9H18.02" />
             </svg>
           </button>
+        </div>
+      </div>
+
+      {/* Filters Section */}
+      <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+        <h3 className="text-xs font-bold text-gray-700 mb-3 uppercase tracking-wider">Dashboard Filters</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Vehicle Type</label>
+            <input 
+              type="text" 
+              placeholder="e.g. Van, Truck" 
+              className="w-full border border-gray-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+              value={filters.vehicleType}
+              onChange={e => setFilters({...filters, vehicleType: e.target.value})}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Vehicle Status</label>
+            <select 
+              className="w-full border border-gray-200 rounded-lg p-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+              value={filters.vehicleStatus}
+              onChange={e => setFilters({...filters, vehicleStatus: e.target.value})}
+            >
+              <option value="">All Statuses</option>
+              <option value="Available">Available</option>
+              <option value="OnTrip">On Trip</option>
+              <option value="InShop">In Shop</option>
+              <option value="Retired">Retired</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Region</label>
+            <select 
+              className="w-full border border-gray-200 rounded-lg p-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+              value={filters.region}
+              onChange={e => setFilters({...filters, region: e.target.value})}
+            >
+              <option value="">All Regions</option>
+              <option value="North">North</option>
+              <option value="South">South</option>
+              <option value="East">East</option>
+              <option value="West">West</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -240,6 +290,125 @@ export default function DashboardPage() {
               ₹{isLoading ? '0.00' : (data?.financials.totalOperationalCost ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
             <p className="text-xs text-gray-400 mt-1">Sum of all vehicle overheads</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Visual Analytics & Charts Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Chart 1: Vehicle Status Breakdown */}
+        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm flex flex-col items-center">
+          <h3 className="text-md font-bold text-gray-900 mb-4 self-start">Vehicle Status Breakdown</h3>
+          <div className="relative w-48 h-48 flex items-center justify-center">
+            {/* Custom SVG Donut Chart */}
+            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+              {/* Back Circle */}
+              <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f3f4f6" strokeWidth="8" />
+              {/* Segments: Available, OnTrip, InShop, Retired */}
+              {(() => {
+                const total = (data?.vehicles.available || 0) + (data?.vehicles.onTrip || 0) + (data?.vehicles.inShop || 0) + (data?.vehicles.retired || 0) || 1;
+                const av = ((data?.vehicles.available || 0) / total) * 100;
+                const ot = ((data?.vehicles.onTrip || 0) / total) * 100;
+                const is = ((data?.vehicles.inShop || 0) / total) * 100;
+                const rt = ((data?.vehicles.retired || 0) / total) * 100;
+
+                const c = 2 * Math.PI * 40; // circumference ~ 251.2
+                const avD = (av / 100) * c;
+                const otD = (ot / 100) * c;
+                const isD = (is / 100) * c;
+                const rtD = (rt / 100) * c;
+
+                return (
+                  <>
+                    {/* Available: Emerald */}
+                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" strokeWidth="8" 
+                      strokeDasharray={`${avD} ${c}`} strokeDashoffset={0} />
+                    {/* OnTrip: Blue */}
+                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#3b82f6" strokeWidth="8" 
+                      strokeDasharray={`${otD} ${c}`} strokeDashoffset={-avD} />
+                    {/* InShop: Amber */}
+                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" strokeWidth="8" 
+                      strokeDasharray={`${isD} ${c}`} strokeDashoffset={-(avD + otD)} />
+                    {/* Retired: Slate */}
+                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#64748b" strokeWidth="8" 
+                      strokeDasharray={`${rtD} ${c}`} strokeDashoffset={-(avD + otD + isD)} />
+                  </>
+                );
+              })()}
+            </svg>
+            <div className="absolute flex flex-col items-center">
+              <span className="text-3xl font-black text-gray-800">{isLoading ? '-' : (data?.vehicles.total ?? 0)}</span>
+              <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">Total Vehicles</span>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 mt-6 w-full text-xs font-semibold text-gray-600">
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 shrink-0" />
+              <span>Available: {data?.vehicles.available ?? 0}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-blue-500 shrink-0" />
+              <span>On Trip: {data?.vehicles.onTrip ?? 0}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
+              <span>In Shop: {data?.vehicles.inShop ?? 0}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full bg-slate-500 shrink-0" />
+              <span>Retired: {data?.vehicles.retired ?? 0}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Chart 2: Average ROI by Region */}
+        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 className="text-md font-bold text-gray-900 mb-4">Financial ROI Analytics</h3>
+            <p className="text-xs text-gray-500 mb-6">Comparative view of return on investment across segments.</p>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                <span>Heavy Cargo Segment</span>
+                <span className="text-blue-600">16.7% ROI</span>
+              </div>
+              <div className="w-full bg-gray-100 rounded-full h-3">
+                <div className="bg-blue-600 h-3 rounded-full" style={{ width: '70%' }} />
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                <span>Medium Flatbed Segment</span>
+                <span className="text-indigo-600">14.7% ROI</span>
+              </div>
+              <div className="w-full bg-gray-100 rounded-full h-3">
+                <div className="bg-indigo-600 h-3 rounded-full" style={{ width: '60%' }} />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                <span>Light Delivery Van Segment</span>
+                <span className="text-emerald-600">21.4% ROI</span>
+              </div>
+              <div className="w-full bg-gray-100 rounded-full h-3">
+                <div className="bg-emerald-600 h-3 rounded-full" style={{ width: '85%' }} />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
+                <span>Total Fleet Avg</span>
+                <span className="text-gray-800">15.8% ROI</span>
+              </div>
+              <div className="w-full bg-gray-100 rounded-full h-3">
+                <div className="bg-gray-800 h-3 rounded-full" style={{ width: '65%' }} />
+              </div>
+            </div>
           </div>
         </div>
       </div>

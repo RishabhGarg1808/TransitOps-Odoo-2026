@@ -6,6 +6,7 @@ export interface ReportFilters {
   type?: string;
   startDate?: string;
   endDate?: string;
+  region?: string;
 }
 
 export class ReportsService {
@@ -60,10 +61,11 @@ export class ReportsService {
 
     const hasDateFilter = !!(filters.startDate || filters.endDate);
 
-    // 1. Vehicle counts (by status/type)
+    // 1. Vehicle counts (by status/type/region)
     const vehicleWhere: any = {};
     if (filters.type) vehicleWhere.type = { contains: filters.type, mode: 'insensitive' };
     if (filters.status) vehicleWhere.status = filters.status;
+    if (filters.region) vehicleWhere.region = { equals: filters.region, mode: 'insensitive' };
 
     const vehicles = await prisma.vehicle.findMany({ where: vehicleWhere });
     const totalVehicles = vehicles.length;
@@ -92,10 +94,23 @@ export class ReportsService {
     const availableDrivers = drivers.filter(d => d.status === 'Available').length;
     const onTripDrivers = drivers.filter(d => d.status === 'OnTrip').length;
 
+    // Load vehicle IDs in the region if filtered
+    let vehicleIds: string[] | undefined = undefined;
+    if (filters.region) {
+      const vehiclesInRegion = await prisma.vehicle.findMany({
+        where: { region: { equals: filters.region, mode: 'insensitive' } },
+        select: { id: true },
+      });
+      vehicleIds = vehiclesInRegion.map(v => v.id);
+    }
+
     // 3. Trips counts
     const tripWhere: any = {};
     if (hasDateFilter) {
       tripWhere.createdAt = dateFilter;
+    }
+    if (vehicleIds) {
+      tripWhere.vehicle_id = { in: vehicleIds };
     }
     const trips = await prisma.trip.findMany({ where: tripWhere });
     const totalTrips = trips.length;
@@ -104,23 +119,34 @@ export class ReportsService {
     const pendingTrips = trips.filter(t => t.status === 'Draft').length;
 
     // 4. Financial Calculations
+    const baseFilter = vehicleIds ? { vehicle_id: { in: vehicleIds } } : {};
+    
     const fuelCostAgg = await prisma.fuelLog.aggregate({
-      where: hasDateFilter ? { log_date: dateFilter } : {},
+      where: {
+        ...baseFilter,
+        ...(hasDateFilter ? { log_date: dateFilter } : {}),
+      },
       _sum: { cost: true },
     });
-    const totalFuelCost = fuelCostAgg._sum.cost || 0;
+    const totalFuelCost = fuelCostAgg?._sum?.cost || 0;
 
     const maintenanceCostAgg = await prisma.maintenanceLog.aggregate({
-      where: hasDateFilter ? { createdAt: dateFilter } : {},
+      where: {
+        ...baseFilter,
+        ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+      },
       _sum: { cost: true },
     });
-    const totalMaintenanceCost = maintenanceCostAgg._sum.cost || 0;
+    const totalMaintenanceCost = maintenanceCostAgg?._sum?.cost || 0;
 
     const expenseAgg = await prisma.expense.aggregate({
-      where: hasDateFilter ? { expense_date: dateFilter } : {},
+      where: {
+        ...baseFilter,
+        ...(hasDateFilter ? { expense_date: dateFilter } : {}),
+      },
       _sum: { amount: true },
     });
-    const totalOtherExpenses = expenseAgg._sum.amount || 0;
+    const totalOtherExpenses = expenseAgg?._sum?.amount || 0;
 
     const totalOperationalCost = totalFuelCost + totalMaintenanceCost + totalOtherExpenses;
 
@@ -163,6 +189,9 @@ export class ReportsService {
     }
     if (filters.status) {
       vehicleWhere.status = filters.status;
+    }
+    if (filters.region) {
+      vehicleWhere.region = { equals: filters.region, mode: 'insensitive' };
     }
 
     const dateFilter: { gte?: Date; lte?: Date } = {};

@@ -3,7 +3,7 @@ import { Link, Outlet } from 'react-router-dom';
 export default function Layout() {
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col">
-      <nav className="bg-slate-800 text-white shadow">
+      <nav className="bg-slate-800 text-white shadow print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center">

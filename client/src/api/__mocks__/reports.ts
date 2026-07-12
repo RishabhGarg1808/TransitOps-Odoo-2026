@@ -5,6 +5,7 @@ export interface VehicleReportItem {
   type: string;
   odometer: number;
   status: 'Available' | 'OnTrip' | 'InShop' | 'Retired';
+  region: string;
   acquisition_cost: number;
   revenue: number;
   fuelCost: number;
@@ -52,6 +53,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Heavy Truck',
     odometer: 14520.4,
     status: 'OnTrip',
+    region: 'North',
     acquisition_cost: 120000,
     revenue: 25000,
     fuelCost: 3500,
@@ -69,6 +71,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Heavy Truck',
     odometer: 9820.1,
     status: 'Available',
+    region: 'South',
     acquisition_cost: 110000,
     revenue: 20000,
     fuelCost: 2800,
@@ -86,6 +89,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Van',
     odometer: 24500.8,
     status: 'Available',
+    region: 'East',
     acquisition_cost: 45000,
     revenue: 12000,
     fuelCost: 1800,
@@ -103,6 +107,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Van',
     odometer: 18200.3,
     status: 'InShop',
+    region: 'West',
     acquisition_cost: 48000,
     revenue: 8000,
     fuelCost: 2100,
@@ -120,6 +125,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Box Truck',
     odometer: 32000.5,
     status: 'OnTrip',
+    region: 'North',
     acquisition_cost: 65000,
     revenue: 18000,
     fuelCost: 4200,
@@ -137,6 +143,7 @@ export const mockVehicleReports: VehicleReportItem[] = [
     type: 'Semi Truck',
     odometer: 4500.0,
     status: 'Retired',
+    region: 'South',
     acquisition_cost: 150000,
     revenue: 4000,
     fuelCost: 900,
@@ -157,6 +164,7 @@ export const getMockDashboard = async () => {
 export const getMockReports = async (filters?: {
   vehicleType?: string;
   vehicleStatus?: string;
+  region?: string;
 }) => {
   await new Promise((resolve) => setTimeout(resolve, 300));
   let filtered = [...mockVehicleReports];
@@ -165,6 +173,9 @@ export const getMockReports = async (filters?: {
   }
   if (filters?.vehicleStatus) {
     filtered = filtered.filter(v => v.status === filters.vehicleStatus);
+  }
+  if (filters?.region) {
+    filtered = filtered.filter(v => v.region === filters.region);
   }
   return filtered;
 };

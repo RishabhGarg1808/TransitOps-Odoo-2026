@@ -68,13 +68,16 @@ router.post('/:id/dispatch', async (req: Request, res: Response, next: NextFunct
 router.post('/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const { actual_distance } = req.body;
+    const { actual_distance, fuel_liters, fuel_cost } = req.body;
     if (actual_distance === undefined || typeof actual_distance !== 'number' || actual_distance < 0) {
       res.status(400).json({ error: 'actual_distance must be a non-negative number' });
       return;
     }
 
-    const trip = await TripService.complete(id, actual_distance);
+    const litersParsed = fuel_liters ? Number(fuel_liters) : undefined;
+    const costParsed = fuel_cost ? Number(fuel_cost) : undefined;
+
+    const trip = await TripService.complete(id, actual_distance, litersParsed, costParsed);
     res.json(trip);
   } catch (err) {
     next(err);

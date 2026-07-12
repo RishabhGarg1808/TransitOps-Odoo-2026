@@ -38,6 +38,7 @@ export default function VehiclesPage() {
       odometer: 0,
       acquisition_cost: 20000,
       status: 'Available',
+      region: 'North',
     },
   });
 
@@ -205,6 +206,7 @@ export default function VehiclesPage() {
                 <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
                   <th className="py-4 px-3">Vehicle Details</th>
                   <th className="py-4 px-3">Type</th>
+                  <th className="py-4 px-3">Region</th>
                   <th className="py-4 px-3">Max Load Capacity</th>
                   <th className="py-4 px-3">Odometer</th>
                   <th className="py-4 px-3">Status</th>
@@ -219,6 +221,7 @@ export default function VehiclesPage() {
                       <div className="text-xs text-slate-400 font-mono mt-0.5">{vehicle.registration_number}</div>
                     </td>
                     <td className="py-4 px-3 text-slate-400">{vehicle.type}</td>
+                    <td className="py-4 px-3 text-slate-400 font-medium">{vehicle.region || 'North'}</td>
                     <td className="py-4 px-3 font-medium text-slate-200">{vehicle.max_load_capacity.toLocaleString()} kg</td>
                     <td className="py-4 px-3 text-slate-400">{vehicle.odometer.toLocaleString()} km</td>
                     <td className="py-4 px-3">
@@ -366,6 +369,21 @@ export default function VehiclesPage() {
                   {errors.acquisition_cost && (
                     <p className="mt-1 text-xs text-red-400">{errors.acquisition_cost.message}</p>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                    Region
+                  </label>
+                  <select
+                    {...register('region')}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="North">North</option>
+                    <option value="South">South</option>
+                    <option value="East">East</option>
+                    <option value="West">West</option>
+                  </select>
                 </div>
 
                 <div>

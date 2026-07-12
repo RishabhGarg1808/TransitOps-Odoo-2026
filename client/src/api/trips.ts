@@ -51,11 +51,11 @@ export const dispatchTrip = async (id: string) => {
   return res.json();
 };
 
-export const completeTrip = async (id: string, actual_distance: number) => {
+export const completeTrip = async (id: string, actual_distance: number, fuel_liters?: number, fuel_cost?: number) => {
   const res = await fetch(`${API_BASE}/trips/${id}/complete`, {
     method: 'POST',
     headers: getHeaders(),
-    body: JSON.stringify({ actual_distance }),
+    body: JSON.stringify({ actual_distance, fuel_liters, fuel_cost }),
   });
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));

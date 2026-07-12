@@ -2,10 +2,11 @@ import { prisma } from '../../lib/prisma.js';
 import { VehicleInput, VehicleStatus } from 'shared';
 
 export class VehicleService {
-  static async getAll(filters: { status?: VehicleStatus; type?: string }) {
+  static async getAll(filters: { status?: VehicleStatus; type?: string; region?: string }) {
     const where: any = {};
     if (filters.status) where.status = filters.status;
     if (filters.type) where.type = { contains: filters.type, mode: 'insensitive' };
+    if (filters.region) where.region = { equals: filters.region, mode: 'insensitive' };
     
     return prisma.vehicle.findMany({ where });
   }

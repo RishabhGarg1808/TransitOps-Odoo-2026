@@ -11,6 +11,7 @@ export const vehicleSchema = z.object({
   odometer: z.number().nonnegative('Odometer must be non-negative'),
   acquisition_cost: z.number().positive('Acquisition cost must be positive'),
   status: vehicleStatusSchema.default('Available'),
+  region: z.string().min(1, 'Region is required').default('North'),
 });
 
 export type VehicleInput = z.infer<typeof vehicleSchema>;

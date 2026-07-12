@@ -18,6 +18,9 @@ const getFilters = (req: Request): ReportFilters => {
   if (req.query.endDate) {
     filters.endDate = req.query.endDate as string;
   }
+  if (req.query.region) {
+    filters.region = req.query.region as string;
+  }
   return filters;
 };
 
