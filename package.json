@@ -1,0 +1,23 @@
+{
+  "name": "transitops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TransitOps Monorepo",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev:shared": "npm run dev -w shared",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "install:all": "npm install",
+    "start": "node run.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

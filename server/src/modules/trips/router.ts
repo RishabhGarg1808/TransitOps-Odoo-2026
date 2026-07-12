@@ -1,0 +1,94 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { tripSchema, tripStatusSchema } from 'shared';
+import { TripService } from './service.js';
+import { requireAuth } from '../../middleware/auth.js';
+
+const router = Router();
+
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const statusQuery = req.query.status as string;
+    const statusParsed = statusQuery ? tripStatusSchema.parse(statusQuery) : undefined;
+
+    const trips = await TripService.getAll({
+      status: statusParsed,
+    });
+    res.json(trips);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/available-vehicles', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const vehicles = await TripService.getAvailableVehicles();
+    res.json(vehicles);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/available-drivers', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const drivers = await TripService.getAvailableDrivers();
+    res.json(drivers);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parseResult = tripSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({ error: parseResult.error.format() });
+      return;
+    }
+
+    const trip = await TripService.create({
+      ...parseResult.data,
+      creator_id: req.user?.userId,
+    });
+    res.status(201).json(trip);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/dispatch', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const trip = await TripService.dispatch(id);
+    res.json(trip);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const { actual_distance } = req.body;
+    if (actual_distance === undefined || typeof actual_distance !== 'number' || actual_distance < 0) {
+      res.status(400).json({ error: 'actual_distance must be a non-negative number' });
+      return;
+    }
+
+    const trip = await TripService.complete(id, actual_distance);
+    res.json(trip);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/cancel', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const trip = await TripService.cancel(id);
+    res.json(trip);
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

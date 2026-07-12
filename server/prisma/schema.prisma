@@ -1,0 +1,136 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  fleet_manager
+  driver
+  safety_officer
+  financial_analyst
+}
+
+enum VehicleStatus {
+  Available
+  OnTrip
+  InShop
+  Retired
+}
+
+enum DriverStatus {
+  Available
+  OnTrip
+  OffDuty
+  Suspended
+}
+
+enum TripStatus {
+  Draft
+  Dispatched
+  Completed
+  Cancelled
+}
+
+enum MaintenanceStatus {
+  Open
+  Closed
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password_hash String
+  role          Role
+  tripsCreated  Trip[]   @relation("TripCreator")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Vehicle {
+  id                  String           @id @default(uuid())
+  registration_number String           @unique
+  name                String
+  type                String
+  max_load_capacity   Float
+  odometer            Float
+  acquisition_cost    Float
+  status              VehicleStatus    @default(Available)
+  trips               Trip[]
+  maintenanceLogs     MaintenanceLog[]
+  fuelLogs            FuelLog[]
+  expenses            Expense[]
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+}
+
+model Driver {
+  id               String       @id @default(uuid())
+  name             String
+  license_number   String
+  license_category String
+  license_expiry   DateTime
+  contact_number   String
+  safety_score     Int          @default(100)
+  status           DriverStatus @default(Available)
+  trips            Trip[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model Trip {
+  id               String     @id @default(uuid())
+  vehicle_id       String
+  vehicle          Vehicle    @relation(fields: [vehicle_id], references: [id])
+  driver_id        String
+  driver           Driver     @relation(fields: [driver_id], references: [id])
+  creator_id       String?
+  creator          User?      @relation("TripCreator", fields: [creator_id], references: [id])
+  source           String
+  destination      String
+  cargo_weight     Float
+  planned_distance Float
+  actual_distance  Float?
+  status           TripStatus @default(Draft)
+  fuelLogs         FuelLog[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model MaintenanceLog {
+  id          String            @id @default(uuid())
+  vehicle_id  String
+  vehicle     Vehicle           @relation(fields: [vehicle_id], references: [id])
+  description String
+  status      MaintenanceStatus @default(Open)
+  cost        Float             @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model FuelLog {
+  id         String   @id @default(uuid())
+  vehicle_id String
+  vehicle    Vehicle  @relation(fields: [vehicle_id], references: [id])
+  trip_id    String?
+  trip       Trip?    @relation(fields: [trip_id], references: [id])
+  liters     Float
+  cost       Float
+  log_date   DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Expense {
+  id           String   @id @default(uuid())
+  vehicle_id   String
+  vehicle      Vehicle  @relation(fields: [vehicle_id], references: [id])
+  category     String
+  amount       Float
+  expense_date DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
