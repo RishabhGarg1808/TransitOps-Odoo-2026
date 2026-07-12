@@ -33,4 +33,5 @@ dev.db-journal
 .DS_Store
 Thumbs.db
 
-TransitOps_ARCHITECTURE.md
+#.md files 
+*.md
