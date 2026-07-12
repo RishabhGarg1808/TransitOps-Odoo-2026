@@ -9,17 +9,21 @@ import tripRouter from './modules/trips/router.js';
 import maintenanceRouter from './modules/maintenance/router.js';
 import fuelExpenseRouter from './modules/fuel-expense/router.js';
 import reportsRouter from './modules/reports/router.js';
+import documentsRouter from './modules/documents/router.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 // Load environment variables
 dotenv.config();
 
 const app = express();
+// Increase body limit to support base64 document uploads
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+
 const port = process.env.PORT || 4000;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
 
 // Health check route
 app.get('/health', (req: Request, res: Response) => {
@@ -34,6 +38,7 @@ app.use('/trips', tripRouter);
 app.use('/maintenance', maintenanceRouter);
 app.use('/', fuelExpenseRouter); // Contains /fuel-logs and /expenses
 app.use('/reports', reportsRouter);
+app.use('/documents', documentsRouter);
 
 // Global Error Handler Middleware
 app.use(errorHandler);

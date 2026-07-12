@@ -40,3 +40,9 @@ export async function updateDriver(id: string, data: DriverUpdateInput): Promise
 export async function getDriver(id: string): Promise<Driver> {
   return apiFetch(`/drivers/${id}`);
 }
+
+export async function sendDriverReminder(id: string): Promise<{ message: string }> {
+  return apiFetch(`/drivers/${id}/send-reminder`, {
+    method: 'POST',
+  });
+}

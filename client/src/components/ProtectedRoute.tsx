@@ -1,11 +1,14 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { getToken, getCurrentUser } from '../api/auth.js';
 
-/**
- * ProtectedRoute — redirects unauthenticated users to /login.
- * Wrap any route group with this to enforce auth at the router level,
- * rather than checking the token inside every individual page component.
- */
+const ROUTE_ROLE_GATES: Record<string, string[]> = {
+  '/vehicles': ['fleet_manager'],
+  '/maintenance': ['fleet_manager'],
+  '/reports': ['fleet_manager', 'financial_analyst'],
+  '/documents': ['fleet_manager'],
+  '/drivers': ['fleet_manager', 'safety_officer'],
+};
+
 export default function ProtectedRoute() {
   const token = getToken();
   const user = getCurrentUser();
@@ -15,11 +18,15 @@ export default function ProtectedRoute() {
     return <Navigate to="/login" replace />;
   }
 
-  // Role-based path authorization
-  if (user?.role === 'driver') {
-    const blockedPaths = ['/vehicles', '/maintenance', '/reports', '/drivers'];
-    if (blockedPaths.some(path => location.pathname.startsWith(path))) {
-      return <Navigate to="/" replace />;
+  if (user) {
+    const matchingGateKey = Object.keys(ROUTE_ROLE_GATES).find((path) =>
+      location.pathname === path || location.pathname.startsWith(path + '/')
+    );
+    if (matchingGateKey) {
+      const allowedRoles = ROUTE_ROLE_GATES[matchingGateKey];
+      if (!allowedRoles.includes(user.role)) {
+        return <Navigate to="/" replace />;
+      }
     }
   }
 

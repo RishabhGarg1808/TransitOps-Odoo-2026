@@ -7,6 +7,7 @@ export default function TripsPage() {
   const queryClient = useQueryClient();
   const currentUser = getCurrentUser();
   const isDriver = currentUser?.role === 'driver';
+  const isSafetyOfficer = currentUser?.role === 'safety_officer';
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -140,12 +141,14 @@ export default function TripsPage() {
             {isDriver ? 'View your trip logs and dispatch or complete drafts.' : 'Schedule, dispatch, and monitor logistics trips.'}
           </p>
         </div>
-        <button 
-          onClick={() => { setShowCreateForm(true); setCreateError(null); }}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 text-sm"
-        >
-          + New Trip
-        </button>
+        {!isSafetyOfficer && (
+          <button 
+            onClick={() => { setShowCreateForm(true); setCreateError(null); }}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 text-sm"
+          >
+            + New Trip
+          </button>
+        )}
       </div>
 
       {/* Create Trip Drawer (Slide-In Right) */}
@@ -321,6 +324,23 @@ export default function TripsPage() {
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Driver</p>
                     <p className="font-medium text-slate-200 truncate">{trip.driver.name}</p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        trip.driver.safety_score >= 80 ? 'bg-emerald-500/20 text-emerald-450' : trip.driver.safety_score >= 60 ? 'bg-amber-500/20 text-amber-450' : 'bg-rose-500/20 text-rose-450'
+                      }`}>
+                        Score: {trip.driver.safety_score}
+                      </span>
+                      {(() => {
+                        const isExpired = new Date(trip.driver.license_expiry) < new Date();
+                        return (
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            isExpired ? 'bg-rose-500/20 text-rose-450 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-450'
+                          }`}>
+                            {isExpired ? 'License Expired' : 'License Valid'}
+                          </span>
+                        );
+                      })()}
+                    </div>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Cargo</p>
@@ -328,31 +348,33 @@ export default function TripsPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 pt-2">
-                  {trip.status === 'Draft' && (
-                    <>
-                      <button onClick={() => dispatchMutation.mutate(trip.id)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium text-sm transition">
-                        Dispatch
-                      </button>
-                      <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
-                        Cancel
-                      </button>
-                    </>
-                  )}
-                  {trip.status === 'Dispatched' && (
-                    <>
-                      <button 
-                        onClick={() => setActiveCompletionTrip(trip)}
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded font-medium text-sm transition"
-                      >
-                        Complete Trip
-                      </button>
-                      <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
-                        Cancel
-                      </button>
-                    </>
-                  )}
-                </div>
+                {!isSafetyOfficer && (
+                  <div className="flex gap-2 pt-2">
+                    {trip.status === 'Draft' && (
+                      <>
+                        <button onClick={() => dispatchMutation.mutate(trip.id)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium text-sm transition">
+                          Dispatch
+                        </button>
+                        <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                    {trip.status === 'Dispatched' && (
+                      <>
+                        <button 
+                          onClick={() => setActiveCompletionTrip(trip)}
+                          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded font-medium text-sm transition"
+                        >
+                          Complete Trip
+                        </button>
+                        <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}

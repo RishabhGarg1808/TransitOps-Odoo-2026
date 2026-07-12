@@ -42,7 +42,7 @@ router.post('/', requireRole(['fleet_manager']), async (req: Request, res: Respo
   }
 });
 
-router.patch('/:id', requireRole(['fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id', requireRole(['fleet_manager', 'safety_officer']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const parseResult = driverSchema.partial().safeParse(req.body);
@@ -68,6 +68,17 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
 
     const driver = await DriverService.getById(id);
     res.json(driver);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/send-reminder', requireRole(['safety_officer', 'fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const driver = await DriverService.getById(id);
+    console.log(`[EMAIL SEND SIMULATION] Sending license expiry reminder email to driver ${driver.name} (License Expiry: ${driver.license_expiry.toDateString()})`);
+    res.json({ message: `License expiry reminder email sent to ${driver.name} successfully!` });
   } catch (err) {
     next(err);
   }

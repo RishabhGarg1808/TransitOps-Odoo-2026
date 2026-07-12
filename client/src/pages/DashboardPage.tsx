@@ -1,20 +1,33 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import KpiCard from '../components/KpiCard.js';
 import RevenueBreakdown from '../components/RevenueBreakdown.js';
 import { fetchDashboardKpis } from '../api/reports.js';
 import { getCurrentUser } from '../api/auth.js';
-import { getDriver } from '../api/drivers.js';
+import { getDriver, getDrivers, sendDriverReminder } from '../api/drivers.js';
 import { getTrips } from '../api/trips.js';
 import { getFuelLogs } from '../api/fuelExpense.js';
 import FinancialAnalystDashboard from '../components/FinancialAnalystDashboard.js';
+import { useToast } from '../components/Toast.js';
+
+// Premium Driver Mock Data for Safety Officer
+const MOCK_DRIVERS = [
+  { id: 'd1', name: 'John Doe', license_number: 'DL-987654', license_category: 'Class A', license_expiry: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 95, status: 'Available' as const },
+  { id: 'd2', name: 'Jane Smith', license_number: 'DL-123456', license_category: 'Class B', license_expiry: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 98, status: 'OnTrip' as const },
+  { id: 'd3', name: 'Bob Johnson', license_number: 'DL-654321', license_category: 'Class A', license_expiry: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 70, status: 'Suspended' as const },
+  { id: 'd4', name: 'Alice Expired', license_number: 'DL-111111', license_category: 'Class B', license_expiry: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 90, status: 'Available' as const },
+  { id: 'd5', name: 'Carlos Danger', license_number: 'DL-222222', license_category: 'Class A', license_expiry: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 55, status: 'OnTrip' as const },
+  { id: 'd6', name: 'David Warning', license_number: 'DL-333333', license_category: 'Class C', license_expiry: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(), safety_score: 78, status: 'Available' as const },
+];
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const currentUser = getCurrentUser();
+  const { success, error: toastError } = useToast();
   const isDriver = currentUser?.role === 'driver';
   const isAnalyst = currentUser?.role === 'financial_analyst';
+  const isSafetyOfficer = currentUser?.role === 'safety_officer';
 
   if (isAnalyst) {
     return <FinancialAnalystDashboard />;
@@ -27,6 +40,52 @@ export default function DashboardPage() {
     vehicleStatus: '',
     region: '',
   });
+
+  // Fetch driver data for safety officer or general info
+  const { data: liveDrivers = [], isLoading: isLoadingDrivers, refetch: refetchDrivers } = useQuery({
+    queryKey: ['dashboardDrivers', useMock],
+    queryFn: () => getDrivers(),
+    enabled: !useMock && isSafetyOfficer,
+  });
+
+  const drivers = useMock ? MOCK_DRIVERS : liveDrivers;
+
+  // Send email reminder mutation
+  const reminderMutation = useMutation({
+    mutationFn: (driverId: string) => sendDriverReminder(driverId),
+    onSuccess: (res) => {
+      success(res.message || 'License expiry reminder sent!');
+    },
+    onError: (err: any) => {
+      toastError(err.message || 'Failed to send reminder email');
+    },
+  });
+
+  // Helper date logic
+  const today = new Date();
+  const next30Days = new Date();
+  next30Days.setDate(today.getDate() + 30);
+
+  // Safety Metric Calculations
+  const expiredDrivers = drivers.filter(d => new Date(d.license_expiry) < today);
+  const expiringSoonDrivers = drivers.filter(d => {
+    const expiry = new Date(d.license_expiry);
+    return expiry >= today && expiry <= next30Days;
+  });
+  const suspendedDrivers = drivers.filter(d => d.status === 'Suspended');
+  const onDutyDrivers = drivers.filter(d => d.status === 'OnTrip');
+  
+  const avgSafetyScore = drivers.length > 0
+    ? Math.round(drivers.reduce((sum, d) => sum + d.safety_score, 0) / drivers.length)
+    : 0;
+
+  // Critical alerts: Expired licenses currently On Duty (status OnTrip)
+  const criticalOnDutyDrivers = expiredDrivers.filter(d => d.status === 'OnTrip');
+
+  // Safety score distribution
+  const lowRiskCount = drivers.filter(d => d.safety_score >= 80).length;
+  const mediumRiskCount = drivers.filter(d => d.safety_score >= 60 && d.safety_score < 80).length;
+  const highRiskCount = drivers.filter(d => d.safety_score < 60).length;
 
   // Queries for Fleet Manager
   const managerKpisQuery = useQuery({
@@ -259,40 +318,371 @@ export default function DashboardPage() {
     ? Math.round((onTripVehicles / activeVehicles) * 1000) / 10 
     : 0;
 
+  if (isSafetyOfficer) {
+    return (
+      <div className="space-y-8 p-1">
+        {/* Critical Alert Banners */}
+        {criticalOnDutyDrivers.length > 0 && (
+          <div className="bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/30 rounded-2xl p-5 flex gap-4 text-rose-800 dark:text-rose-350 shadow-sm animate-pulse">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400">
+              <svg className="w-6 h-6 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </span>
+            <div>
+              <h5 className="font-extrabold text-base">CRITICAL SECURITY BREACH: Expired Driver on Road</h5>
+              <p className="text-sm mt-1 leading-relaxed opacity-90">
+                We detected {criticalOnDutyDrivers.length} driver(s) currently dispatching trips with an EXPIRED driving license. Action required: Contact driver immediately to suspend.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {criticalOnDutyDrivers.map(d => (
+                  <span key={d.id} className="inline-flex items-center px-3 py-1 rounded-lg bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-100 font-mono text-xs font-bold">
+                    {d.name} ({d.license_number})
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {expiringSoonDrivers.length > 0 && (
+          <div className="bg-amber-50 dark:bg-amber-950/15 border border-amber-200 dark:border-amber-900/20 rounded-2xl p-5 flex gap-4 text-amber-800 dark:text-amber-300 shadow-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+            </span>
+            <div>
+              <h5 className="font-extrabold text-base">Warning: Driver Credentials Expiring Soon</h5>
+              <p className="text-sm mt-1 leading-relaxed opacity-90">
+                {expiringSoonDrivers.length} driver(s) have licenses expiring in less than 30 days. Send them direct reminders below to request updated documents.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Safety KPI Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <KpiCard
+            title="Expired Licenses"
+            value={isLoadingDrivers ? '-' : expiredDrivers.length}
+            color={expiredDrivers.length > 0 ? "red" : "green"}
+            description="Drivers with past license dates"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            }
+            loading={isLoadingDrivers}
+          />
+
+          <KpiCard
+            title="Licenses Expiring Soon"
+            value={isLoadingDrivers ? '-' : expiringSoonDrivers.length}
+            color={expiringSoonDrivers.length > 0 ? "yellow" : "green"}
+            description="Expires within next 30 days"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            }
+            loading={isLoadingDrivers}
+          />
+
+          <KpiCard
+            title="Suspended Drivers"
+            value={isLoadingDrivers ? '-' : suspendedDrivers.length}
+            color={suspendedDrivers.length > 0 ? "red" : "slate"}
+            description="Currently restricted from trips"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+              </svg>
+            }
+            loading={isLoadingDrivers}
+          />
+
+          <KpiCard
+            title="Avg Safety Score"
+            value={isLoadingDrivers ? '-' : `${avgSafetyScore}/100`}
+            color={avgSafetyScore >= 80 ? "green" : avgSafetyScore >= 60 ? "yellow" : "red"}
+            description="Average driving compliance rate"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+              </svg>
+            }
+            loading={isLoadingDrivers}
+          />
+
+          <KpiCard
+            title="Drivers On Duty"
+            value={isLoadingDrivers ? '-' : onDutyDrivers.length}
+            color="indigo"
+            description="Currently driving active trips"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            }
+            loading={isLoadingDrivers}
+          />
+
+          <KpiCard
+            title="Active Trips Monitored"
+            value={isLoading ? '-' : (data?.trips.active ?? 0)}
+            color="blue"
+            description="Real-time transit tracker logs"
+            icon={
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+            }
+            loading={isLoading}
+          />
+        </div>
+
+        {/* Safety Charts Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Chart 1: Driver Safety Score Buckets */}
+          <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 p-6 rounded-2xl shadow-sm flex flex-col justify-between">
+            <div>
+              <h3 className="text-md font-bold text-gray-900 dark:text-white mb-1">Safety Score Distribution</h3>
+              <p className="text-xs text-gray-400">Classifying driver safety rankings across the active pool.</p>
+            </div>
+
+            <div className="space-y-4 mt-6">
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1 text-slate-700 dark:text-slate-350">
+                  <span>Good / Low Risk (80 - 100)</span>
+                  <span>{lowRiskCount} Driver(s)</span>
+                </div>
+                <div className="w-full bg-gray-100 dark:bg-slate-800 rounded-full h-3">
+                  <div
+                    className="bg-emerald-500 h-3 rounded-full transition-all duration-500"
+                    style={{ width: `${drivers.length > 0 ? (lowRiskCount / drivers.length) * 100 : 0}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1 text-slate-700 dark:text-slate-350">
+                  <span>Satisfactory / Medium Risk (60 - 79)</span>
+                  <span>{mediumRiskCount} Driver(s)</span>
+                </div>
+                <div className="w-full bg-gray-100 dark:bg-slate-800 rounded-full h-3">
+                  <div
+                    className="bg-amber-500 h-3 rounded-full transition-all duration-500"
+                    style={{ width: `${drivers.length > 0 ? (mediumRiskCount / drivers.length) * 100 : 0}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1 text-slate-700 dark:text-slate-350">
+                  <span>Unsatisfactory / High Risk (&lt; 60)</span>
+                  <span>{highRiskCount} Driver(s)</span>
+                </div>
+                <div className="w-full bg-gray-100 dark:bg-slate-800 rounded-full h-3">
+                  <div
+                    className="bg-rose-500 h-3 rounded-full transition-all duration-500"
+                    style={{ width: `${drivers.length > 0 ? (highRiskCount / drivers.length) * 100 : 0}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Chart 2: Driver Status Donut */}
+          <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 p-6 rounded-2xl shadow-sm flex flex-col items-center">
+            <h3 className="text-md font-bold text-gray-900 dark:text-white mb-4 self-start">Driver Status Breakdown</h3>
+            <div className="relative w-40 h-40 flex items-center justify-center">
+              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f3f4f6" strokeWidth="8" className="dark:stroke-slate-800" />
+                {(() => {
+                  const total = drivers.length || 1;
+                  const av = (drivers.filter(d => d.status === 'Available').length / total) * 100;
+                  const ot = (drivers.filter(d => d.status === 'OnTrip').length / total) * 100;
+                  const sp = (drivers.filter(d => d.status === 'Suspended').length / total) * 100;
+                  const od = (drivers.filter(d => d.status === 'OffDuty').length / total) * 100;
+
+                  const c = 2 * Math.PI * 40;
+                  const avD = (av / 100) * c;
+                  const otD = (ot / 100) * c;
+                  const spD = (sp / 100) * c;
+                  const odD = (od / 100) * c;
+
+                  return (
+                    <>
+                      <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" strokeWidth="8" 
+                        strokeDasharray={`${avD} ${c}`} strokeDashoffset={0} />
+                      <circle cx="50" cy="50" r="40" fill="transparent" stroke="#3b82f6" strokeWidth="8" 
+                        strokeDasharray={`${otD} ${c}`} strokeDashoffset={-avD} />
+                      <circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" strokeWidth="8" 
+                        strokeDasharray={`${spD} ${c}`} strokeDashoffset={-(avD + otD)} />
+                      <circle cx="50" cy="50" r="40" fill="transparent" stroke="#64748b" strokeWidth="8" 
+                        strokeDasharray={`${odD} ${c}`} strokeDashoffset={-(avD + otD + spD)} />
+                    </>
+                  );
+                })()}
+              </svg>
+              <div className="absolute flex flex-col items-center">
+                <span className="text-2xl font-black text-gray-800 dark:text-white">{isLoadingDrivers ? '-' : drivers.length}</span>
+                <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Drivers</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mt-6 w-full text-xs font-semibold text-gray-600 dark:text-slate-300">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>Available: {drivers.filter(d => d.status === 'Available').length}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0" />
+                <span>On Trip: {drivers.filter(d => d.status === 'OnTrip').length}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0" />
+                <span>Suspended: {drivers.filter(d => d.status === 'Suspended').length}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" />
+                <span>Off Duty: {drivers.filter(d => d.status === 'OffDuty').length}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Credentials Action Table */}
+        <div className="bg-white dark:bg-slate-900 border border-gray-150 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">License Compliance & Action Console</h3>
+            <p className="text-xs text-gray-400">Drivers requiring documentation updates or immediate compliance intervention.</p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold uppercase tracking-wider">
+                  <th className="py-3 px-2">Driver Name</th>
+                  <th className="py-3 px-2">License Category</th>
+                  <th className="py-3 px-2">License Expiry</th>
+                  <th className="py-3 px-2">Status</th>
+                  <th className="py-3 px-2">Safety Score</th>
+                  <th className="py-3 px-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50 dark:divide-slate-800 text-sm text-slate-700 dark:text-slate-350">
+                {drivers
+                  .filter(d => new Date(d.license_expiry) < next30Days || d.status === 'Suspended')
+                  .map(d => {
+                    const expiry = new Date(d.license_expiry);
+                    const isExpired = expiry < today;
+                    const daysLeft = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 3600 * 24));
+
+                    return (
+                      <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition">
+                        <td className="py-3.5 px-2 font-semibold text-slate-900 dark:text-white">{d.name}</td>
+                        <td className="py-3.5 px-2 text-slate-500 dark:text-slate-400">{d.license_category}</td>
+                        <td className="py-3.5 px-2">
+                          <div className="flex flex-col">
+                            <span className={`font-mono text-xs ${isExpired ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-500'}`}>
+                              {expiry.toLocaleDateString()}
+                            </span>
+                            <span className={`text-[10px] ${isExpired ? 'text-red-500' : 'text-amber-500 font-medium'}`}>
+                              {isExpired ? `Expired (${Math.abs(daysLeft)} days ago)` : `${daysLeft} days remaining`}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-2">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold ${
+                            d.status === 'Available' 
+                              ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30'
+                              : d.status === 'OnTrip'
+                              ? 'bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30'
+                              : 'bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/30'
+                          }`}>
+                            {d.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-2">
+                          <span className={`font-mono font-bold ${d.safety_score >= 80 ? 'text-emerald-600' : d.safety_score >= 60 ? 'text-amber-500' : 'text-red-500'}`}>
+                            {d.safety_score}/100
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-2 text-right">
+                          <button
+                            onClick={() => reminderMutation.mutate(d.id)}
+                            disabled={reminderMutation.isPending}
+                            className="px-3 py-1 text-xs font-bold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30 rounded-lg transition cursor-pointer disabled:opacity-50"
+                          >
+                            {reminderMutation.isPending && reminderMutation.variables === d.id ? 'Sending...' : '📧 Send Reminder'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                {drivers.filter(d => new Date(d.license_expiry) < next30Days || d.status === 'Suspended').length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                      All driver credentials fully compliant. No actions required.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 p-1">
       {/* Upper header block */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-250 dark:border-slate-800 pb-5">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Fleet Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Real-time status, trip activity, and operational efficiency metrics.</p>
+          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            {isSafetyOfficer ? 'Safety & Compliance Overview' : 'Fleet Dashboard'}
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
+            {isSafetyOfficer 
+              ? 'Real-time driver credential monitoring, safety scores, and license compliance.' 
+              : 'Real-time status, trip activity, and operational efficiency metrics.'}
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="bg-gray-100 p-0.5 rounded-xl border border-gray-200 flex">
+          <div className="bg-gray-100 dark:bg-slate-900 p-0.5 rounded-xl border border-gray-200 dark:border-slate-800 flex">
             <button
               onClick={() => { setUseMock(true); }}
-              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all ${
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 useMock
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm'
+                  : 'text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
               Mock Data
             </button>
             <button
               onClick={() => { setUseMock(false); }}
-              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all ${
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 !useMock
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm'
+                  : 'text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
               Live Database
             </button>
           </div>
           <button
-            onClick={() => refetch()}
-            className="p-2 text-gray-500 hover:text-gray-900 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow transition"
+            onClick={() => {
+              refetch();
+              if (!useMock && isSafetyOfficer) {
+                refetchDrivers();
+              }
+              success('Dashboard metrics refreshed');
+            }}
+            className="p-2 text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white bg-white dark:bg-slate-850 border border-gray-200 dark:border-slate-800 rounded-xl shadow-sm hover:shadow transition cursor-pointer"
             title="Refresh dashboard"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
