@@ -1,8 +1,14 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { vehicleSchema, vehicleStatusSchema } from 'shared';
 import { VehicleService } from './service.js';
+import { requireAuth } from '../../middleware/auth.js';
+import { requireRole } from '../../middleware/requireRole.js';
 
 const router = Router();
+
+// Require auth for all vehicle endpoints
+router.use(requireAuth);
+
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -21,7 +27,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.post('/', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/', requireRole(['fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parseResult = vehicleSchema.safeParse(req.body);
     if (!parseResult.success) {
@@ -36,7 +42,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id', requireRole(['fleet_manager']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     // For update, allow partial values
