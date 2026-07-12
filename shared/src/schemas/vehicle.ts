@@ -14,3 +14,10 @@ export const vehicleSchema = z.object({
 });
 
 export type VehicleInput = z.infer<typeof vehicleSchema>;
+
+export const vehicleCreateSchema = vehicleSchema;
+export const vehicleUpdateSchema = vehicleSchema.partial();
+
+export type VehicleCreateInput = z.infer<typeof vehicleCreateSchema>;
+export type VehicleUpdateInput = z.infer<typeof vehicleUpdateSchema>;
+

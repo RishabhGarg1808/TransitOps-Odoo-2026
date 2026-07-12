@@ -17,3 +17,10 @@ export const driverSchema = z.object({
 });
 
 export type DriverInput = z.infer<typeof driverSchema>;
+
+export const driverCreateSchema = driverSchema;
+export const driverUpdateSchema = driverSchema.partial();
+
+export type DriverCreateInput = z.infer<typeof driverCreateSchema>;
+export type DriverUpdateInput = z.infer<typeof driverUpdateSchema>;
+
