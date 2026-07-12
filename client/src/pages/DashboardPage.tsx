@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import KpiCard from '../components/KpiCard.js';
+import RevenueBreakdown from '../components/RevenueBreakdown.js';
 import { fetchDashboardKpis } from '../api/reports.js';
 
 export default function DashboardPage() {
@@ -128,28 +129,20 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Track mock vs real state checklist */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full uppercase tracking-wider">
-            Person C Integration Tracker
+      {/* Data source indicator — clean production-ready version */}
+      <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
+        <p className="text-sm text-gray-500">
+          Showing data from:{' '}
+          <span className={`font-semibold ${useMock ? 'text-amber-600' : 'text-emerald-600'}`}>
+            {useMock ? 'Demo Dataset' : 'Live Database'}
           </span>
-          <h4 className="text-sm font-bold text-gray-800 mt-2">KPI Endpoint Verification</h4>
-        </div>
-        <div className="flex flex-wrap gap-4 text-xs font-semibold">
-          <div className="flex items-center gap-1.5">
-            <span className={`w-2.5 h-2.5 rounded-full ${useMock ? 'bg-amber-400' : 'bg-emerald-500'}`} />
-            <span>Dashboard KPIs: {useMock ? 'MOCKED' : 'LIVE'}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className={`w-2.5 h-2.5 rounded-full ${useMock ? 'bg-amber-400' : 'bg-emerald-500'}`} />
-            <span>Fleet Utilization: {useMock ? 'MOCKED' : 'LIVE'}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className={`w-2.5 h-2.5 rounded-full ${useMock ? 'bg-amber-400' : 'bg-emerald-500'}`} />
-            <span>CSV Export Endpoint: {useMock ? 'MOCKED' : 'LIVE'}</span>
-          </div>
-        </div>
+        </p>
+        {!useMock && !error && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Connected
+          </span>
+        )}
       </div>
 
       {/* KPI Card grid */}
@@ -362,55 +355,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Chart 2: Average ROI by Region */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <h3 className="text-md font-bold text-gray-900 mb-4">Financial ROI Analytics</h3>
-            <p className="text-xs text-gray-500 mb-6">Comparative view of return on investment across segments.</p>
-          </div>
-          
-          <div className="space-y-4">
-            <div>
-              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
-                <span>Heavy Cargo Segment</span>
-                <span className="text-blue-600">16.7% ROI</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-blue-600 h-3 rounded-full" style={{ width: '70%' }} />
-              </div>
-            </div>
-            
-            <div>
-              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
-                <span>Medium Flatbed Segment</span>
-                <span className="text-indigo-600">14.7% ROI</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-indigo-600 h-3 rounded-full" style={{ width: '60%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
-                <span>Light Delivery Van Segment</span>
-                <span className="text-emerald-600">21.4% ROI</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-emerald-600 h-3 rounded-full" style={{ width: '85%' }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs font-bold text-gray-600 mb-1">
-                <span>Total Fleet Avg</span>
-                <span className="text-gray-800">15.8% ROI</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-gray-800 h-3 rounded-full" style={{ width: '65%' }} />
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Chart 2: Dynamic ROI Analytics — powered by RevenueBreakdown (Agent C) */}
+        <RevenueBreakdown useMock={useMock} />
       </div>
     </div>
   );

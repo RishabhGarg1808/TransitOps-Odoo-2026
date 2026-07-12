@@ -1,24 +1,54 @@
 import type { LoginInput } from 'shared';
 
 const API_BASE_URL = 'http://localhost:4000';
+const TOKEN_KEY = 'transitops_token';
+const USER_KEY = 'transitops_user';
 
 let token: string | null = null;
 let currentUser: { id: string; email: string; role: string } | null = null;
 
 export function setToken(newToken: string | null) {
   token = newToken;
+  if (newToken) {
+    sessionStorage.setItem(TOKEN_KEY, newToken);
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
 }
 
 export function getToken(): string | null {
-  return token;
+  if (token) return token;
+  // Fall back to sessionStorage on page refresh
+  const stored = sessionStorage.getItem(TOKEN_KEY);
+  if (stored) {
+    token = stored;
+    return token;
+  }
+  return null;
 }
 
 export function setCurrentUser(user: { id: string; email: string; role: string } | null) {
   currentUser = user;
+  if (user) {
+    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  } else {
+    sessionStorage.removeItem(USER_KEY);
+  }
 }
 
-export function getCurrentUser() {
-  return currentUser;
+export function getCurrentUser(): { id: string; email: string; role: string } | null {
+  if (currentUser) return currentUser;
+  // Fall back to sessionStorage on page refresh
+  const stored = sessionStorage.getItem(USER_KEY);
+  if (stored) {
+    try {
+      currentUser = JSON.parse(stored);
+      return currentUser;
+    } catch {
+      sessionStorage.removeItem(USER_KEY);
+    }
+  }
+  return null;
 }
 
 export async function login(input: LoginInput) {
@@ -47,9 +77,12 @@ export function logout() {
 }
 
 export async function apiFetch(path: string, options: RequestInit = {}) {
+  // Always read the current token (hydrates from sessionStorage if needed)
+  const currentToken = getToken();
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
   };
 
   // Merge any custom headers passed in options

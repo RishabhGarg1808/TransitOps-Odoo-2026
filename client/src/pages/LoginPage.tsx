@@ -32,11 +32,15 @@ export default function LoginPage() {
       const res = await login(result.data);
       const role = res.user.role;
       
-      // Redirect based on role
+      // Redirect based on role — each role lands on their most relevant page
       if (role === 'fleet_manager') {
         navigate('/vehicles');
       } else if (role === 'safety_officer') {
         navigate('/drivers');
+      } else if (role === 'financial_analyst') {
+        navigate('/reports');
+      } else if (role === 'driver') {
+        navigate('/trips');
       } else {
         navigate('/');
       }
