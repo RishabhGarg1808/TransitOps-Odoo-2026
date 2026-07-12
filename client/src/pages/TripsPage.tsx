@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getTrips, getAvailableVehicles, getAvailableDrivers, createTrip, dispatchTrip, completeTrip, cancelTrip } from '../api/trips.js';
+import { getCurrentUser } from '../api/auth.js';
 
 export default function TripsPage() {
   const queryClient = useQueryClient();
+  const currentUser = getCurrentUser();
+  const isDriver = currentUser?.role === 'driver';
+
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [activeCompletionTrip, setActiveCompletionTrip] = useState<any | null>(null);
+
   const [formData, setFormData] = useState({
     vehicle_id: '',
     driver_id: '',
@@ -15,6 +21,7 @@ export default function TripsPage() {
     planned_distance: 0,
     revenue: 0,
   });
+
   const [completeDistance, setCompleteDistance] = useState<Record<string, number>>({});
   const [completeFuelLiters, setCompleteFuelLiters] = useState<Record<string, number>>({});
   const [completeFuelCost, setCompleteFuelCost] = useState<Record<string, number>>({});
@@ -33,6 +40,13 @@ export default function TripsPage() {
     refetchOnWindowFocus: true,
   });
 
+  // Pre-fill driver_id if user is a driver
+  useEffect(() => {
+    if (isDriver && currentUser?.driverId && !formData.driver_id) {
+      setFormData(prev => ({ ...prev, driver_id: currentUser.driverId || '' }));
+    }
+  }, [isDriver, currentUser, formData.driver_id]);
+
   const createMutation = useMutation({
     mutationFn: createTrip,
     onSuccess: () => {
@@ -41,7 +55,15 @@ export default function TripsPage() {
       queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
       setShowCreateForm(false);
       setCreateError(null);
-      setFormData({ vehicle_id: '', driver_id: '', source: '', destination: '', cargo_weight: 0, planned_distance: 0, revenue: 0 });
+      setFormData({
+        vehicle_id: '',
+        driver_id: isDriver && currentUser?.driverId ? currentUser.driverId : '',
+        source: '',
+        destination: '',
+        cargo_weight: 0,
+        planned_distance: 0,
+        revenue: 0,
+      });
     },
     onError: (err: any) => {
       const msg = typeof err.message === 'string' ? err.message : 'Validation failed. Check cargo weight vs vehicle capacity.';
@@ -70,6 +92,9 @@ export default function TripsPage() {
       queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
       queryClient.invalidateQueries({ queryKey: ['vehicles'] });
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['fuel-logs'] });
+      queryClient.invalidateQueries({ queryKey: ['driverFuelLogs'] });
+      queryClient.invalidateQueries({ queryKey: ['driverTrips'] });
     },
     onError: (err: any) => alert(err.message)
   });
@@ -96,228 +121,335 @@ export default function TripsPage() {
     });
   };
 
+  const handleCancel = (id: string) => {
+    if (window.confirm("Cancel this trip? Vehicle and driver will return to Available.")) {
+      cancelMutation.mutate(id);
+    }
+  };
+
+  const selectedVehicle = vehicles.find((v: any) => v.id === formData.vehicle_id);
+
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Trips Management</h1>
+    <div className="p-6 max-w-7xl mx-auto text-slate-100">
+      <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-5">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white tracking-tight">
+            {isDriver ? 'My Trips' : 'Trips Management'}
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            {isDriver ? 'View your trip logs and dispatch or complete drafts.' : 'Schedule, dispatch, and monitor logistics trips.'}
+          </p>
+        </div>
         <button 
-          onClick={() => { setShowCreateForm(!showCreateForm); setCreateError(null); }}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95"
+          onClick={() => { setShowCreateForm(true); setCreateError(null); }}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 text-sm"
         >
-          {showCreateForm ? 'Cancel' : '+ New Trip'}
+          + New Trip
         </button>
       </div>
 
+      {/* Create Trip Drawer (Slide-In Right) */}
       {showCreateForm && (
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-          {createError && (
-            <div className="col-span-1 md:col-span-2 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm text-center">
-              {createError}
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity">
+          <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto text-slate-100">
+            <div>
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-lg font-bold text-white">Create New Trip</h3>
+                <button 
+                  onClick={() => { setShowCreateForm(false); setCreateError(null); }}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {createError && (
+                <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg text-sm text-center mb-6">
+                  {createError}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Vehicle</label>
+                  <select 
+                    required
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.vehicle_id}
+                    onChange={e => setFormData({...formData, vehicle_id: e.target.value})}
+                  >
+                    <option value="">Select an available vehicle...</option>
+                    {vehicles.map((v: any) => (
+                      <option key={v.id} value={v.id}>{v.registration_number} - {v.name} (Max: {v.max_load_capacity}kg)</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Driver</label>
+                  <select 
+                    required
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+                    value={formData.driver_id}
+                    onChange={e => setFormData({...formData, driver_id: e.target.value})}
+                    disabled={isDriver}
+                  >
+                    <option value="">Select an available driver...</option>
+                    {drivers.map((d: any) => (
+                      <option key={d.id} value={d.id}>{d.name} (License: {d.license_number})</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Source</label>
+                  <input 
+                    required type="text" 
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.source} onChange={e => setFormData({...formData, source: e.target.value})} 
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Destination</label>
+                  <input 
+                    required type="text" 
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.destination} onChange={e => setFormData({...formData, destination: e.target.value})} 
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Cargo Weight (kg)</label>
+                  <input 
+                    required type="number" min="0" step="0.1"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.cargo_weight} onChange={e => setFormData({...formData, cargo_weight: Number(e.target.value)})} 
+                  />
+                  {selectedVehicle && (
+                    <p className={`mt-1.5 text-xs font-semibold ${
+                      formData.cargo_weight <= selectedVehicle.max_load_capacity 
+                        ? 'text-emerald-400' 
+                        : 'text-red-400'
+                    }`}>
+                      {formData.cargo_weight <= selectedVehicle.max_load_capacity 
+                        ? `✅ ${formData.cargo_weight} kg ≤ ${selectedVehicle.max_load_capacity} kg — OK` 
+                        : `❌ ${formData.cargo_weight} kg > ${selectedVehicle.max_load_capacity} kg — Exceeds capacity!`
+                      }
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Planned Distance (km)</label>
+                  <input 
+                    required type="number" min="0" step="0.1"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.planned_distance} onChange={e => setFormData({...formData, planned_distance: Number(e.target.value)})} 
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Revenue (₹)</label>
+                  <input 
+                    required type="number" min="0" step="0.01"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    value={formData.revenue} onChange={e => setFormData({...formData, revenue: Number(e.target.value)})} 
+                  />
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button 
+                    type="button" 
+                    onClick={() => { setShowCreateForm(false); setCreateError(null); }}
+                    className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg text-sm font-semibold transition"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    type="submit" 
+                    disabled={createMutation.isPending} 
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition"
+                  >
+                    {createMutation.isPending ? 'Creating...' : 'Create Draft'}
+                  </button>
+                </div>
+              </form>
             </div>
-          )}
-          <div className="col-span-1">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle</label>
-            <select 
-              required
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.vehicle_id}
-              onChange={e => setFormData({...formData, vehicle_id: e.target.value})}
-            >
-              <option value="">Select a vehicle...</option>
-              {vehicles.map((v: any) => (
-                <option key={v.id} value={v.id}>{v.registration_number} - {v.name} (Max: {v.max_load_capacity}kg)</option>
-              ))}
-            </select>
           </div>
-          
-          <div className="col-span-1">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Driver</label>
-            <select 
-              required
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.driver_id}
-              onChange={e => setFormData({...formData, driver_id: e.target.value})}
-            >
-              <option value="">Select a driver...</option>
-              {drivers.map((d: any) => (
-                <option key={d.id} value={d.id}>{d.name} (License: {d.license_number})</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Source</label>
-            <input 
-              required type="text" 
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.source} onChange={e => setFormData({...formData, source: e.target.value})} 
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Destination</label>
-            <input 
-              required type="text" 
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.destination} onChange={e => setFormData({...formData, destination: e.target.value})} 
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cargo Weight (kg)</label>
-            <input 
-              required type="number" min="0" step="0.1"
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.cargo_weight} onChange={e => setFormData({...formData, cargo_weight: Number(e.target.value)})} 
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Planned Distance (km)</label>
-            <input 
-              required type="number" min="0" step="0.1"
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.planned_distance} onChange={e => setFormData({...formData, planned_distance: Number(e.target.value)})} 
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Revenue (₹)</label>
-            <input 
-              required type="number" min="0" step="0.01"
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2.5 border bg-gray-50"
-              value={formData.revenue} onChange={e => setFormData({...formData, revenue: Number(e.target.value)})} 
-            />
-          </div>
-
-          <div className="col-span-1 md:col-span-2 flex justify-end mt-2">
-            <button type="submit" disabled={createMutation.isPending} className="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-md font-medium shadow-sm">
-              {createMutation.isPending ? 'Creating...' : 'Create Draft Trip'}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
 
+      {/* Trips list */}
       {loadingTrips ? (
-        <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>
+        <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div></div>
       ) : (
         <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
           {trips.map((trip: any) => (
-            <div key={trip.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-              <div className="p-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider
-                  ${trip.status === 'Draft' ? 'bg-gray-200 text-gray-800' : 
-                    trip.status === 'Dispatched' ? 'bg-blue-100 text-blue-800' :
-                    trip.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+            <div key={trip.id} className="bg-slate-900/40 border border-slate-800 rounded-xl overflow-hidden hover:shadow-lg transition-all backdrop-blur-md">
+              <div className="p-5 border-b border-slate-800/80 bg-slate-900/80 flex justify-between items-center">
+                <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border
+                  ${trip.status === 'Draft' ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' : 
+                    trip.status === 'Dispatched' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                    trip.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                   {trip.status}
                 </span>
-                <div className="text-sm text-gray-500 font-mono">Trip #{trip.id.substring(0,8)}</div>
+                <div className="text-sm text-slate-400 font-mono">Trip #{trip.id.substring(0,8)}</div>
               </div>
               
               <div className="p-5 space-y-4">
                 <div className="flex justify-between">
                   <div>
-                    <p className="text-xs text-gray-500 font-medium uppercase">Route</p>
-                    <p className="font-semibold text-gray-900 mt-1">{trip.source} → {trip.destination}</p>
+                    <p className="text-xs text-slate-500 font-medium uppercase">Route</p>
+                    <p className="font-semibold text-white mt-1">{trip.source} → {trip.destination}</p>
                   </div>
                   <div className="text-center">
-                    <p className="text-xs text-gray-500 font-medium uppercase">Distance</p>
-                    <p className="font-semibold text-gray-900 mt-1">{trip.actual_distance || trip.planned_distance} km</p>
+                    <p className="text-xs text-slate-500 font-medium uppercase">Distance</p>
+                    <p className="font-semibold text-white mt-1">{trip.actual_distance || trip.planned_distance} km</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-gray-500 font-medium uppercase">Revenue</p>
-                    <p className="font-semibold text-emerald-600 mt-1">₹{(trip.revenue || 0).toLocaleString()}</p>
+                    <p className="text-xs text-slate-500 font-medium uppercase">Revenue</p>
+                    <p className="font-semibold text-emerald-400 mt-1">₹{(trip.revenue || 0).toLocaleString('en-IN')}</p>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4 py-3 border-y border-gray-100">
+                <div className="grid grid-cols-2 gap-4 py-3 border-y border-slate-800/60 text-sm">
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Vehicle</p>
-                    <p className="font-medium text-sm truncate">{trip.vehicle.name} ({trip.vehicle.registration_number})</p>
+                    <p className="text-xs text-slate-500 mb-1">Vehicle</p>
+                    <p className="font-medium text-slate-200 truncate">{trip.vehicle.name} ({trip.vehicle.registration_number})</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Driver</p>
-                    <p className="font-medium text-sm truncate">{trip.driver.name}</p>
+                    <p className="text-xs text-slate-500 mb-1">Driver</p>
+                    <p className="font-medium text-slate-200 truncate">{trip.driver.name}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 mb-1">Cargo</p>
-                    <p className="font-medium text-sm">{trip.cargo_weight} kg</p>
+                    <p className="text-xs text-slate-500 mb-1">Cargo</p>
+                    <p className="font-medium text-slate-200">{trip.cargo_weight} kg</p>
                   </div>
                 </div>
 
                 <div className="flex gap-2 pt-2">
                   {trip.status === 'Draft' && (
                     <>
-                      <button onClick={() => dispatchMutation.mutate(trip.id)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium text-sm">
+                      <button onClick={() => dispatchMutation.mutate(trip.id)} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium text-sm transition">
                         Dispatch
                       </button>
-                      <button onClick={() => cancelMutation.mutate(trip.id)} className="flex-1 bg-red-50 hover:bg-red-100 text-red-700 py-2 rounded font-medium text-sm border border-red-200">
+                      <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
                         Cancel
                       </button>
                     </>
                   )}
                   {trip.status === 'Dispatched' && (
-                    <div className="w-full flex flex-col gap-3 p-3 bg-gray-50 border border-gray-150 rounded-lg">
-                      <p className="text-xs font-semibold text-gray-700 uppercase">Complete Trip Details</p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Distance (km)</label>
-                          <input 
-                            type="number" 
-                            placeholder="Traveled" 
-                            className="w-full border p-1.5 rounded text-xs"
-                            value={completeDistance[trip.id] === undefined ? trip.planned_distance : completeDistance[trip.id]}
-                            onChange={e => setCompleteDistance({...completeDistance, [trip.id]: Number(e.target.value)})}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Fuel (Liters)</label>
-                          <input 
-                            type="number" 
-                            placeholder="Optional" 
-                            className="w-full border p-1.5 rounded text-xs"
-                            value={completeFuelLiters[trip.id] || ''}
-                            onChange={e => setCompleteFuelLiters({...completeFuelLiters, [trip.id]: Number(e.target.value)})}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[10px] text-gray-500 font-medium mb-0.5">Fuel Cost (₹)</label>
-                          <input 
-                            type="number" 
-                            placeholder="Optional" 
-                            className="w-full border p-1.5 rounded text-xs"
-                            value={completeFuelCost[trip.id] || ''}
-                            onChange={e => setCompleteFuelCost({...completeFuelCost, [trip.id]: Number(e.target.value)})}
-                          />
-                        </div>
-                      </div>
-                      <div className="flex gap-2 justify-end mt-1">
-                        <button onClick={() => cancelMutation.mutate(trip.id)} className="bg-red-50 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded font-medium text-xs border border-red-200">
-                          Cancel
-                        </button>
-                        <button 
-                          onClick={() => completeMutation.mutate({ 
-                            id: trip.id, 
-                            distance: completeDistance[trip.id] === undefined ? trip.planned_distance : completeDistance[trip.id],
-                            fuelLiters: completeFuelLiters[trip.id] || undefined,
-                            fuelCost: completeFuelCost[trip.id] || undefined
-                          })}
-                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded font-medium text-xs whitespace-nowrap"
-                        >
-                          Complete
-                        </button>
-                      </div>
-                    </div>
+                    <>
+                      <button 
+                        onClick={() => setActiveCompletionTrip(trip)}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded font-medium text-sm transition"
+                      >
+                        Complete Trip
+                      </button>
+                      <button onClick={() => handleCancel(trip.id)} className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 py-2 rounded font-medium text-sm border border-red-500/20 transition">
+                        Cancel
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
             </div>
           ))}
           {trips.length === 0 && !loadingTrips && (
-             <div className="col-span-full py-12 text-center text-gray-500 bg-white rounded-xl border border-gray-100 border-dashed">
+             <div className="col-span-full py-16 text-center text-slate-500 bg-slate-900/20 rounded-xl border border-slate-800 border-dashed">
                No trips found. Create a new trip to get started.
              </div>
           )}
+        </div>
+      )}
+
+      {/* Complete Trip Overlay Modal */}
+      {activeCompletionTrip && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-100">
+            <h3 className="text-lg font-bold text-white mb-4">Complete Trip #{activeCompletionTrip.id.substring(0,8)}</h3>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Final Odometer Reading (km)
+                </label>
+                <input 
+                  type="number"
+                  required
+                  placeholder={`Current: ${activeCompletionTrip.vehicle.odometer} km`}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  value={completeDistance[activeCompletionTrip.id] || ''}
+                  onChange={e => {
+                    const finalOdo = Number(e.target.value);
+                    setCompleteDistance({...completeDistance, [activeCompletionTrip.id]: finalOdo});
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Fuel Consumed (Liters)
+                </label>
+                <input 
+                  type="number"
+                  required
+                  placeholder="Liters"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  value={completeFuelLiters[activeCompletionTrip.id] || ''}
+                  onChange={e => setCompleteFuelLiters({...completeFuelLiters, [activeCompletionTrip.id]: Number(e.target.value)})}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                  Fuel Cost (₹)
+                </label>
+                <input 
+                  type="number"
+                  required
+                  placeholder="₹ Cost"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  value={completeFuelCost[activeCompletionTrip.id] || ''}
+                  onChange={e => setCompleteFuelCost({...completeFuelCost, [activeCompletionTrip.id]: Number(e.target.value)})}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button 
+                onClick={() => setActiveCompletionTrip(null)}
+                className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded font-medium text-sm transition"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={() => {
+                  const finalOdo = completeDistance[activeCompletionTrip.id];
+                  if (!finalOdo || finalOdo < activeCompletionTrip.vehicle.odometer) {
+                    alert(`Final odometer must be greater than or equal to current vehicle odometer (${activeCompletionTrip.vehicle.odometer} km).`);
+                    return;
+                  }
+                  const actualDistance = finalOdo - activeCompletionTrip.vehicle.odometer;
+                  completeMutation.mutate({
+                    id: activeCompletionTrip.id,
+                    distance: actualDistance,
+                    fuelLiters: completeFuelLiters[activeCompletionTrip.id] || undefined,
+                    fuelCost: completeFuelCost[activeCompletionTrip.id] || undefined,
+                  }, {
+                    onSuccess: () => {
+                      setActiveCompletionTrip(null);
+                    }
+                  });
+                }}
+                disabled={completeMutation.isPending}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded font-medium text-sm transition"
+              >
+                {completeMutation.isPending ? 'Completing...' : 'Mark as Completed'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

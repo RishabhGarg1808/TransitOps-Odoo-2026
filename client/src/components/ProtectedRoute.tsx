@@ -1,5 +1,5 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { getToken } from '../api/auth.js';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { getToken, getCurrentUser } from '../api/auth.js';
 
 /**
  * ProtectedRoute — redirects unauthenticated users to /login.
@@ -7,5 +7,21 @@ import { getToken } from '../api/auth.js';
  * rather than checking the token inside every individual page component.
  */
 export default function ProtectedRoute() {
-  return getToken() ? <Outlet /> : <Navigate to="/login" replace />;
+  const token = getToken();
+  const user = getCurrentUser();
+  const location = useLocation();
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Role-based path authorization
+  if (user?.role === 'driver') {
+    const blockedPaths = ['/vehicles', '/maintenance', '/reports', '/drivers'];
+    if (blockedPaths.some(path => location.pathname.startsWith(path))) {
+      return <Navigate to="/" replace />;
+    }
+  }
+
+  return <Outlet />;
 }

@@ -33,8 +33,15 @@ export class FuelExpenseService {
     return prisma.expense.create({ data });
   }
 
-  static async getFuelLogs() {
+  static async getFuelLogs(filters: { driverId?: string } = {}) {
+    const where: any = {};
+    if (filters.driverId) {
+      where.trip = {
+        driver_id: filters.driverId,
+      };
+    }
     return prisma.fuelLog.findMany({
+      where,
       include: { vehicle: true, trip: true },
     });
   }

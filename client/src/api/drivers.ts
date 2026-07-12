@@ -36,3 +36,7 @@ export async function updateDriver(id: string, data: DriverUpdateInput): Promise
     body: JSON.stringify(data),
   });
 }
+
+export async function getDriver(id: string): Promise<Driver> {
+  return apiFetch(`/drivers/${id}`);
+}

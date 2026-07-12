@@ -58,4 +58,19 @@ router.patch('/:id', requireRole(['fleet_manager']), async (req: Request, res: R
   }
 });
 
+router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    if (req.user?.role === 'driver' && req.user.driverId !== id) {
+      res.status(403).json({ error: 'Access Denied: Drivers can only view their own record' });
+      return;
+    }
+
+    const driver = await DriverService.getById(id);
+    res.json(driver);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

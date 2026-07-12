@@ -5,7 +5,7 @@ const TOKEN_KEY = 'transitops_token';
 const USER_KEY = 'transitops_user';
 
 let token: string | null = null;
-let currentUser: { id: string; email: string; role: string } | null = null;
+let currentUser: { id: string; email: string; role: string; driverId?: string | null } | null = null;
 
 export function setToken(newToken: string | null) {
   token = newToken;
@@ -27,7 +27,7 @@ export function getToken(): string | null {
   return null;
 }
 
-export function setCurrentUser(user: { id: string; email: string; role: string } | null) {
+export function setCurrentUser(user: { id: string; email: string; role: string; driverId?: string | null } | null) {
   currentUser = user;
   if (user) {
     sessionStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -36,7 +36,7 @@ export function setCurrentUser(user: { id: string; email: string; role: string }
   }
 }
 
-export function getCurrentUser(): { id: string; email: string; role: string } | null {
+export function getCurrentUser(): { id: string; email: string; role: string; driverId?: string | null } | null {
   if (currentUser) return currentUser;
   // Fall back to sessionStorage on page refresh
   const stored = sessionStorage.getItem(USER_KEY);

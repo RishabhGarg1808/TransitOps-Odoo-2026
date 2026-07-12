@@ -5,13 +5,19 @@ import { requireAuth } from '../../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const statusQuery = req.query.status as string;
     const statusParsed = statusQuery ? tripStatusSchema.parse(statusQuery) : undefined;
 
+    let driverIdFilter = req.query.driverId as string;
+    if (req.user?.role === 'driver') {
+      driverIdFilter = req.user.driverId || 'non-existent-id';
+    }
+
     const trips = await TripService.getAll({
       status: statusParsed,
+      driverId: driverIdFilter,
     });
     res.json(trips);
   } catch (err) {

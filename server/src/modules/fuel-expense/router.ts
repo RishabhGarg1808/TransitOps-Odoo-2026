@@ -1,12 +1,20 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { fuelLogSchema, expenseSchema } from 'shared';
 import { FuelExpenseService } from './service.js';
+import { requireAuth } from '../../middleware/auth.js';
 
 const router = Router();
 
+// Require auth for all fuel expense endpoints
+router.use(requireAuth);
+
 router.get('/fuel-logs', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const logs = await FuelExpenseService.getFuelLogs();
+    let driverIdFilter = req.query.driverId as string;
+    if (req.user?.role === 'driver') {
+      driverIdFilter = req.user.driverId || 'non-existent-id';
+    }
+    const logs = await FuelExpenseService.getFuelLogs({ driverId: driverIdFilter });
     res.json(logs);
   } catch (err) {
     next(err);

@@ -22,6 +22,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role,
+      driverId: user.driverId,
     };
 
     const token = generateToken(payload);
@@ -31,6 +32,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         role: user.role,
+        driverId: user.driverId,
       },
       token,
     };

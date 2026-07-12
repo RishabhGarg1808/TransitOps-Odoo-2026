@@ -6,6 +6,7 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  driverId?: string | null;
 }
 
 export function generateToken(payload: TokenPayload): string {

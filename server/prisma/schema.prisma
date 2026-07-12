@@ -48,6 +48,7 @@ model User {
   email         String   @unique
   password_hash String
   role          Role
+  driverId      String?
   tripsCreated  Trip[]   @relation("TripCreator")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

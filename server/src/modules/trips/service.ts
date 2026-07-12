@@ -3,9 +3,10 @@ import { Prisma } from '@prisma/client';
 import { TripInput, TripStatus, tripWithVehicleLoadSchema } from 'shared';
 
 export class TripService {
-  static async getAll(filters: { status?: TripStatus }) {
+  static async getAll(filters: { status?: TripStatus; driverId?: string }) {
     const where: any = {};
     if (filters.status) where.status = filters.status;
+    if (filters.driverId) where.driver_id = filters.driverId;
     return prisma.trip.findMany({
       where,
       include: {
