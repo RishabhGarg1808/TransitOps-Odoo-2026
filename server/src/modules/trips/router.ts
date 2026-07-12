@@ -55,7 +55,7 @@ router.post('/', requireAuth, async (req: Request, res: Response, next: NextFunc
   }
 });
 
-router.post('/:id/dispatch', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/dispatch', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const trip = await TripService.dispatch(id);
@@ -65,7 +65,7 @@ router.post('/:id/dispatch', async (req: Request, res: Response, next: NextFunct
   }
 });
 
-router.post('/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/complete', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const { actual_distance, fuel_liters, fuel_cost } = req.body;
@@ -84,7 +84,7 @@ router.post('/:id/complete', async (req: Request, res: Response, next: NextFunct
   }
 });
 
-router.post('/:id/cancel', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/cancel', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const trip = await TripService.cancel(id);

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { driverCreateSchema } from 'shared';
@@ -8,7 +7,6 @@ import { getDrivers, createDriver, updateDriver } from '../api/drivers.js';
 import { getToken, getCurrentUser } from '../api/auth.js';
 
 export default function DriversPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   // Route guarding
@@ -81,22 +79,7 @@ export default function DriversPage() {
     },
   });
 
-  if (!token || !currentUser) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] bg-slate-900/40 border border-slate-800 rounded-2xl p-8 max-w-md mx-auto text-center mt-12 shadow-xl backdrop-blur-md">
-        <h3 className="text-xl font-bold text-white mb-2">Access Denied</h3>
-        <p className="text-slate-400 mb-6 text-sm">Please log in to manage drivers.</p>
-        <button
-          onClick={() => navigate('/login')}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-lg transition"
-        >
-          Go to Login
-        </button>
-      </div>
-    );
-  }
-
-  const isFleetManager = currentUser.role === 'fleet_manager';
+  const isFleetManager = currentUser?.role === 'fleet_manager';
 
   const onSubmit = (data: DriverCreateInput) => {
     setFormError(null);

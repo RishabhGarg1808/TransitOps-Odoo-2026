@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getTrips, getAvailableVehicles, getAvailableDrivers, createTrip, dispatchTrip, completeTrip, cancelTrip } from '../api/trips';
+import { getTrips, getAvailableVehicles, getAvailableDrivers, createTrip, dispatchTrip, completeTrip, cancelTrip } from '../api/trips.js';
 
 export default function TripsPage() {
   const queryClient = useQueryClient();
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     vehicle_id: '',
     driver_id: '',
@@ -19,17 +20,33 @@ export default function TripsPage() {
   const [completeFuelCost, setCompleteFuelCost] = useState<Record<string, number>>({});
 
   const { data: trips = [], isLoading: loadingTrips } = useQuery({ queryKey: ['trips'], queryFn: getTrips });
-  const { data: vehicles = [] } = useQuery({ queryKey: ['available-vehicles'], queryFn: getAvailableVehicles });
-  const { data: drivers = [] } = useQuery({ queryKey: ['available-drivers'], queryFn: getAvailableDrivers });
+  const { data: vehicles = [] } = useQuery({ 
+    queryKey: ['available-vehicles'], 
+    queryFn: getAvailableVehicles,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+  const { data: drivers = [] } = useQuery({ 
+    queryKey: ['available-drivers'], 
+    queryFn: getAvailableDrivers,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
 
   const createMutation = useMutation({
     mutationFn: createTrip,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
+      queryClient.invalidateQueries({ queryKey: ['available-vehicles'] });
+      queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
       setShowCreateForm(false);
+      setCreateError(null);
       setFormData({ vehicle_id: '', driver_id: '', source: '', destination: '', cargo_weight: 0, planned_distance: 0, revenue: 0 });
     },
-    onError: (err: any) => alert(err.message)
+    onError: (err: any) => {
+      const msg = typeof err.message === 'string' ? err.message : 'Validation failed. Check cargo weight vs vehicle capacity.';
+      setCreateError(msg);
+    }
   });
 
   const dispatchMutation = useMutation({
@@ -38,6 +55,8 @@ export default function TripsPage() {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['available-vehicles'] });
       queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
     },
     onError: (err: any) => alert(err.message)
   });
@@ -49,6 +68,8 @@ export default function TripsPage() {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['available-vehicles'] });
       queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
     },
     onError: (err: any) => alert(err.message)
   });
@@ -59,6 +80,8 @@ export default function TripsPage() {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['available-vehicles'] });
       queryClient.invalidateQueries({ queryKey: ['available-drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
     },
     onError: (err: any) => alert(err.message)
   });
@@ -78,7 +101,7 @@ export default function TripsPage() {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Trips Management</h1>
         <button 
-          onClick={() => setShowCreateForm(!showCreateForm)}
+          onClick={() => { setShowCreateForm(!showCreateForm); setCreateError(null); }}
           className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95"
         >
           {showCreateForm ? 'Cancel' : '+ New Trip'}
@@ -87,6 +110,11 @@ export default function TripsPage() {
 
       {showCreateForm && (
         <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {createError && (
+            <div className="col-span-1 md:col-span-2 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm text-center">
+              {createError}
+            </div>
+          )}
           <div className="col-span-1">
             <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle</label>
             <select 

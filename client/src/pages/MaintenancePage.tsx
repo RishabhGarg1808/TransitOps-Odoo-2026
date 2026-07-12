@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getMaintenanceLogs, createMaintenanceLog, closeMaintenanceLog } from '../api/maintenance';
+import { getMaintenanceLogs, createMaintenanceLog, closeMaintenanceLog } from '../api/maintenance.js';
+import { apiFetch } from '../api/auth.js';
 
 export default function MaintenancePage() {
   const queryClient = useQueryClient();
@@ -17,10 +18,7 @@ export default function MaintenancePage() {
   // Quick fetch for available vehicles to populate the dropdown
   const { data: vehicles = [] } = useQuery({ 
     queryKey: ['available-vehicles'], 
-    queryFn: async () => {
-      const res = await fetch('http://localhost:4000/trips/available-vehicles');
-      return res.json();
-    }
+    queryFn: () => apiFetch('/trips/available-vehicles')
   });
 
   const createMutation = useMutation({
