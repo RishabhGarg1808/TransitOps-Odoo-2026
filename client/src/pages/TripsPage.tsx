@@ -131,20 +131,20 @@ export default function TripsPage() {
   const selectedVehicle = vehicles.find((v: any) => v.id === formData.vehicle_id);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto text-slate-100">
-      <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-5">
+    <div className="p-6 max-w-7xl mx-auto text-slate-800 dark:text-slate-100">
+      <div className="flex justify-between items-center mb-8 border-b border-gray-250 dark:border-slate-800 pb-5">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
             {isDriver ? 'My Trips' : 'Trips Management'}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             {isDriver ? 'View your trip logs and dispatch or complete drafts.' : 'Schedule, dispatch, and monitor logistics trips.'}
           </p>
         </div>
         {!isSafetyOfficer && (
           <button 
             onClick={() => { setShowCreateForm(true); setCreateError(null); }}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 text-sm"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 text-sm cursor-pointer"
           >
             + New Trip
           </button>
@@ -154,13 +154,13 @@ export default function TripsPage() {
       {/* Create Trip Drawer (Slide-In Right) */}
       {showCreateForm && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity">
-          <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto text-slate-100">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border-l border-gray-255 dark:border-slate-800 p-6 flex flex-col justify-between shadow-2xl overflow-y-auto text-slate-800 dark:text-slate-100">
             <div>
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-bold text-white">Create New Trip</h3>
+              <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-150 dark:border-slate-800">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Create New Trip</h3>
                 <button 
                   onClick={() => { setShowCreateForm(false); setCreateError(null); }}
-                  className="text-slate-400 hover:text-white"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white transition cursor-pointer"
                 >
                   ✕
                 </button>
@@ -174,10 +174,10 @@ export default function TripsPage() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Vehicle</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Vehicle</label>
                   <select 
                     required
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                     value={formData.vehicle_id}
                     onChange={e => setFormData({...formData, vehicle_id: e.target.value})}
                   >
@@ -189,10 +189,10 @@ export default function TripsPage() {
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Driver</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Driver</label>
                   <select 
                     required
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50 cursor-pointer"
                     value={formData.driver_id}
                     onChange={e => setFormData({...formData, driver_id: e.target.value})}
                     disabled={isDriver}
@@ -205,35 +205,35 @@ export default function TripsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Source</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Source</label>
                   <input 
                     required type="text" 
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     value={formData.source} onChange={e => setFormData({...formData, source: e.target.value})} 
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Destination</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Destination</label>
                   <input 
                     required type="text" 
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     value={formData.destination} onChange={e => setFormData({...formData, destination: e.target.value})} 
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Cargo Weight (kg)</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Cargo Weight (kg)</label>
                   <input 
                     required type="number" min="0" step="0.1"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     value={formData.cargo_weight} onChange={e => setFormData({...formData, cargo_weight: Number(e.target.value)})} 
                   />
                   {selectedVehicle && (
                     <p className={`mt-1.5 text-xs font-semibold ${
                       formData.cargo_weight <= selectedVehicle.max_load_capacity 
-                        ? 'text-emerald-400' 
-                        : 'text-red-400'
+                        ? 'text-emerald-500 dark:text-emerald-400' 
+                        : 'text-red-500 dark:text-red-400'
                     }`}>
                       {formData.cargo_weight <= selectedVehicle.max_load_capacity 
                         ? `✅ ${formData.cargo_weight} kg ≤ ${selectedVehicle.max_load_capacity} kg — OK` 
@@ -244,35 +244,35 @@ export default function TripsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Planned Distance (km)</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Planned Distance (km)</label>
                   <input 
                     required type="number" min="0" step="0.1"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     value={formData.planned_distance} onChange={e => setFormData({...formData, planned_distance: Number(e.target.value)})} 
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Revenue (₹)</label>
+                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Revenue (₹)</label>
                   <input 
                     required type="number" min="0" step="0.01"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-250 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     value={formData.revenue} onChange={e => setFormData({...formData, revenue: Number(e.target.value)})} 
                   />
                 </div>
 
-                <div className="flex gap-3 mt-6">
+                <div className="flex gap-3 mt-6 pt-4 border-t border-gray-150 dark:border-slate-800">
                   <button 
                     type="button" 
                     onClick={() => { setShowCreateForm(false); setCreateError(null); }}
-                    className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg text-sm font-semibold transition"
+                    className="flex-1 bg-gray-105 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button 
                     type="submit" 
                     disabled={createMutation.isPending} 
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition"
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer"
                   >
                     {createMutation.isPending ? 'Creating...' : 'Create Draft'}
                   </button>
@@ -289,44 +289,44 @@ export default function TripsPage() {
       ) : (
         <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
           {trips.map((trip: any) => (
-            <div key={trip.id} className="bg-slate-900/40 border border-slate-800 rounded-xl overflow-hidden hover:shadow-lg transition-all backdrop-blur-md">
-              <div className="p-5 border-b border-slate-800/80 bg-slate-900/80 flex justify-between items-center">
+            <div key={trip.id} className="bg-white dark:bg-slate-900/40 border border-gray-200 dark:border-slate-800 rounded-xl overflow-hidden hover:shadow-lg transition-all backdrop-blur-md">
+              <div className="p-5 border-b border-gray-200 dark:border-slate-800/80 bg-gray-50 dark:bg-slate-900/80 flex justify-between items-center">
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border
-                  ${trip.status === 'Draft' ? 'bg-slate-500/10 text-slate-400 border-slate-500/20' : 
-                    trip.status === 'Dispatched' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
-                    trip.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                  ${trip.status === 'Draft' ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' : 
+                    trip.status === 'Dispatched' ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' :
+                    trip.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'}`}>
                   {trip.status}
                 </span>
-                <div className="text-sm text-slate-400 font-mono">Trip #{trip.id.substring(0,8)}</div>
+                <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">Trip #{trip.id.substring(0,8)}</div>
               </div>
               
               <div className="p-5 space-y-4">
                 <div className="flex justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-medium uppercase">Route</p>
-                    <p className="font-semibold text-white mt-1">{trip.source} → {trip.destination}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white mt-1">{trip.source} → {trip.destination}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-xs text-slate-500 font-medium uppercase">Distance</p>
-                    <p className="font-semibold text-white mt-1">{trip.actual_distance || trip.planned_distance} km</p>
+                    <p className="font-semibold text-slate-900 dark:text-white mt-1">{trip.actual_distance || trip.planned_distance} km</p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-slate-500 font-medium uppercase">Revenue</p>
-                    <p className="font-semibold text-emerald-400 mt-1">₹{(trip.revenue || 0).toLocaleString('en-IN')}</p>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400 mt-1">₹{(trip.revenue || 0).toLocaleString('en-IN')}</p>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4 py-3 border-y border-slate-800/60 text-sm">
+                <div className="grid grid-cols-2 gap-4 py-3 border-y border-gray-200 dark:border-slate-800/60 text-sm">
                   <div>
-                    <p className="text-xs text-slate-500 mb-1">Vehicle</p>
-                    <p className="font-medium text-slate-200 truncate">{trip.vehicle.name} ({trip.vehicle.registration_number})</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Vehicle</p>
+                    <p className="font-medium text-slate-700 dark:text-slate-200 truncate">{trip.vehicle.name} ({trip.vehicle.registration_number})</p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500 mb-1">Driver</p>
-                    <p className="font-medium text-slate-200 truncate">{trip.driver.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Driver</p>
+                    <p className="font-medium text-slate-700 dark:text-slate-200 truncate">{trip.driver.name}</p>
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        trip.driver.safety_score >= 80 ? 'bg-emerald-500/20 text-emerald-450' : trip.driver.safety_score >= 60 ? 'bg-amber-500/20 text-amber-450' : 'bg-rose-500/20 text-rose-450'
+                        trip.driver.safety_score >= 80 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-405' : trip.driver.safety_score >= 60 ? 'bg-amber-500/20 text-amber-600 dark:text-amber-405' : 'bg-rose-500/20 text-rose-600 dark:text-rose-455'
                       }`}>
                         Score: {trip.driver.safety_score}
                       </span>
@@ -334,7 +334,7 @@ export default function TripsPage() {
                         const isExpired = new Date(trip.driver.license_expiry) < new Date();
                         return (
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            isExpired ? 'bg-rose-500/20 text-rose-450 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-450'
+                            isExpired ? 'bg-rose-500/20 text-rose-600 dark:text-rose-405 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-405'
                           }`}>
                             {isExpired ? 'License Expired' : 'License Valid'}
                           </span>
@@ -343,8 +343,8 @@ export default function TripsPage() {
                     </div>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500 mb-1">Cargo</p>
-                    <p className="font-medium text-slate-200">{trip.cargo_weight} kg</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Cargo</p>
+                    <p className="font-medium text-slate-700 dark:text-slate-200">{trip.cargo_weight} kg</p>
                   </div>
                 </div>
 
@@ -389,19 +389,19 @@ export default function TripsPage() {
       {/* Complete Trip Overlay Modal */}
       {activeCompletionTrip && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-100">
-            <h3 className="text-lg font-bold text-white mb-4">Complete Trip #{activeCompletionTrip.id.substring(0,8)}</h3>
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-gray-250 dark:border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-800 dark:text-slate-100">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Complete Trip #{activeCompletionTrip.id.substring(0,8)}</h3>
             
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                   Final Odometer Reading (km)
                 </label>
                 <input 
                   type="number"
                   required
                   placeholder={`Current: ${activeCompletionTrip.vehicle.odometer} km`}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={completeDistance[activeCompletionTrip.id] || ''}
                   onChange={e => {
                     const finalOdo = Number(e.target.value);
@@ -411,38 +411,38 @@ export default function TripsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                   Fuel Consumed (Liters)
                 </label>
                 <input 
                   type="number"
                   required
                   placeholder="Liters"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={completeFuelLiters[activeCompletionTrip.id] || ''}
                   onChange={e => setCompleteFuelLiters({...completeFuelLiters, [activeCompletionTrip.id]: Number(e.target.value)})}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                   Fuel Cost (₹)
                 </label>
                 <input 
                   type="number"
                   required
                   placeholder="₹ Cost"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 rounded-lg p-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                   value={completeFuelCost[activeCompletionTrip.id] || ''}
                   onChange={e => setCompleteFuelCost({...completeFuelCost, [activeCompletionTrip.id]: Number(e.target.value)})}
                 />
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 mt-6 pt-4 border-t border-gray-150 dark:border-slate-800">
               <button 
                 onClick={() => setActiveCompletionTrip(null)}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded font-medium text-sm transition"
+                className="flex-1 bg-gray-105 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2 rounded font-medium text-sm transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -466,7 +466,7 @@ export default function TripsPage() {
                   });
                 }}
                 disabled={completeMutation.isPending}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded font-medium text-sm transition"
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded font-medium text-sm transition cursor-pointer"
               >
                 {completeMutation.isPending ? 'Completing...' : 'Mark as Completed'}
               </button>
