@@ -33,5 +33,3 @@ dev.db-journal
 .DS_Store
 Thumbs.db
 
-#.md files 
-*.md
