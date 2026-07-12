@@ -33,3 +33,6 @@ dev.db-journal
 .DS_Store
 Thumbs.db
 
+# ignore all markdown except the root README
+*.md
+!README.md
